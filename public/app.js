@@ -1,0 +1,75 @@
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const cfg=window.CHACROU_CONFIG||{};const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const seed=[
+{id:1,title:'Recanto das Palmeiras',city:'Monte Mor',neighborhood:'Jardim Paulista',price:650,weekend:850,cleaning:150,bedrooms:3,capacity:20,amenities:['piscina','churrasqueira','wifi','estacionamento'],likes:18,loves:11,rating:4.9,reviews:7,img:'https://images.unsplash.com/photo-1572331165267-854da2b10ccc?auto=format&fit=crop&w=900&q=80',desc:'Piscina grande, área gourmet e gramado amplo a 10 minutos do centro.',example:true},
+{id:2,title:'Chácara Lago Azul',city:'Indaiatuba',neighborhood:'Recreio Campestre',price:780,weekend:980,cleaning:180,bedrooms:4,capacity:15,amenities:['lago','churrasqueira','wifi','pet friendly'],likes:12,loves:9,rating:4.8,reviews:5,img:'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=900&q=80',desc:'Refúgio à beira do lago com deck, rede na varanda e muito verde.',example:true},
+{id:3,title:'Espaço Festa no Campo',city:'Hortolândia',neighborhood:'Jardim Amanda',price:1200,weekend:1500,cleaning:300,bedrooms:2,capacity:80,amenities:['salão de festas','piscina','campo','estacionamento'],likes:21,loves:14,rating:4.7,reviews:9,img:'https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=900&q=80',desc:'Estrutura para festas e eventos com salão coberto e cozinha completa.',example:true},
+{id:4,title:'Sítio Boa Vista',city:'Itu',neighborhood:'Estrada do Pirapitingui',price:480,weekend:620,cleaning:100,bedrooms:3,capacity:12,amenities:['piscina','pet friendly','wifi','churrasqueira'],likes:9,loves:13,rating:5,reviews:4,img:'https://images.unsplash.com/photo-1449157291145-7efd050a4d0e?auto=format&fit=crop&w=900&q=80',desc:'Pomar, horta, piscina e vista para as colinas.',example:true},
+{id:5,title:'Casa de Campo Ipê Amarelo',city:'Atibaia',neighborhood:'Portão',price:890,weekend:1150,cleaning:200,bedrooms:4,capacity:18,amenities:['piscina','churrasqueira','ar-condicionado','wifi'],likes:16,loves:17,rating:4.9,reviews:8,img:'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80',desc:'Casa charmosa com pergolado gourmet e pôr do sol na varanda.',example:true},
+{id:6,title:'Recanto do Sossego',city:'Campinas',neighborhood:'Sousas',price:720,weekend:920,cleaning:160,bedrooms:3,capacity:16,amenities:['piscina','churrasqueira','wifi','playground'],likes:11,loves:8,rating:4.8,reviews:6,img:'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',desc:'Área gourmet completa e gramado para as crianças em Sousas.',example:true}];
+let state=JSON.parse(localStorage.getItem('chacrouState')||'null')||{listings:seed,favs:[],likes:[],loves:[],user:null,reservations:[],reviews:[]};
+let amenity='';
+const save=()=>localStorage.setItem('chacrouState',JSON.stringify(state));
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)};
+const score=l=>l.likes+l.loves*2+(l.boosted?100:0);
+function filtered(){let a=[...state.listings];const q=$('#q').value.toLowerCase(),c=$('#city').value;
+ a=a.filter(l=>(!q||`${l.title} ${l.city} ${l.neighborhood}`.toLowerCase().includes(q))&&(!c||l.city===c)&&(!amenity||l.amenities.includes(amenity)));
+ const s=$('#sort').value;a.sort((x,y)=>s==='priceAsc'?x.price-y.price:s==='priceDesc'?y.price-x.price:s==='rating'?y.rating-x.rating:score(y)-score(x));return a}
+function card(l,i){const fav=state.favs.includes(l.id),like=state.likes.includes(l.id),love=state.loves.includes(l.id);
+ return `<article class="card"><div class="photo"><img src="${l.img}" alt="${l.title}">${i<3?'<span class="badge">Recomendada</span>':''}${l.example?'<span class="badge" style="top:48px;background:#19B8D6">Exemplo</span>':''}<button class="fav" onclick="toggleFav(${l.id})" aria-label="Favoritar">${fav?'🔖':'🤍'}</button></div>
+ <div class="body"><div class="price">${money(l.price)} <small>/diária</small></div><h3>${l.title}</h3><p class="muted">${l.city} · ${l.neighborhood}<br>${l.capacity} pessoas · ${l.bedrooms} quartos · ⭐ ${l.rating} (${l.reviews})</p>
+ <p>${l.amenities.slice(0,4).join(' · ')}</p><div class="reactions"><button class="${like?'on':''}" onclick="react(${l.id},'likes')">👍 Curtir ${l.likes}</button><button class="${love?'on':''}" onclick="react(${l.id},'loves')">❤️ Amei ${l.loves}</button></div>
+ <button class="primary" onclick="openDetail(${l.id})">Ver e reservar</button></div></article>`}
+function render(){const list=filtered();$('#grid').innerHTML=list.map(card).join('')||'<p>Nenhuma chácara encontrada.</p>';
+ const favs=state.listings.filter(l=>state.favs.includes(l.id));$('#favGrid').innerHTML=favs.map(card).join('')||'<p>Você ainda não favoritou nenhuma chácara.</p>';
+ $('#mineList').innerHTML=state.reservations.map(r=>`<article class="card body"><h3>${r.title}</h3><p>${r.checkin} a ${r.checkout} · Total ${money(r.total)} · Sinal ${money(r.deposit)}</p><p class="muted">Contrato assinado digitalmente · pagamento simulado · liberação ao dono no dia seguinte ao fim da locação.</p><button onclick="cancelRes('${r.id}')">Cancelar reserva</button> <button onclick="reviewRes('${r.id}')">Avaliar</button></article>`).join('')||'<p>Nenhuma reserva ou visita ainda.</p>';
+ $('#authBtn').textContent=state.user?state.user.name.split(' ')[0]:'Entrar';
+ const isAdmin=state.user&&cfg.adminEmail&&state.user.email.toLowerCase()===cfg.adminEmail.toLowerCase();$('#adminTab').hidden=!isAdmin;
+ if(isAdmin)$('#adminStats').innerHTML=`<article><h3>${state.listings.length}</h3><p>anúncios</p></article><article><h3>${state.reservations.length}</h3><p>reservas</p></article><article><h3>${cfg.feePercent||5}%</h3><p>taxa após período grátis</p></article><article><h3>${cfg.freeUntil||'2027-03-28'}</h3><p>grátis até</p></article>`;
+ save()}
+window.toggleFav=id=>{state.favs=state.favs.includes(id)?state.favs.filter(x=>x!==id):[...state.favs,id];render();toast('Favoritos atualizados')};
+window.react=(id,k)=>{const l=state.listings.find(x=>x.id===id),arr=state[k];if(arr.includes(id)){state[k]=arr.filter(x=>x!==id);l[k]--}else{state[k].push(id);l[k]++}render()};
+function shareText(l){return `🏡 ${l.title} — ${l.city}/${l.neighborhood}\n💰 ${money(l.price)}/diária · ${l.capacity} pessoas · ${l.bedrooms} quartos\n${l.amenities.join(' · ')}\nReserve no Chacrou: https://chacrou.com.br/?chacara=${l.id}`}
+window.openDetail=id=>{const l=state.listings.find(x=>x.id===id),d=$('#detail'),txt=encodeURIComponent(shareText(l)),url=encodeURIComponent('https://chacrou.com.br/?chacara='+id);
+ const revs=state.reviews.filter(r=>r.listingId===id&&(r.approved||Date.now()-r.createdAt>15*864e5));
+ d.innerHTML=`<button onclick="this.closest('dialog').close()">Fechar ✕</button><h2>${l.title}</h2><img src="${l.img}" style="width:100%;height:300px;object-fit:cover;border-radius:18px">
+ <p><b>${money(l.price)}/diária</b> · fim de semana ${money(l.weekend)} · limpeza ${money(l.cleaning)}</p><p>${l.desc}</p><p class="muted">${l.city} · ${l.neighborhood} · ${l.capacity} pessoas · ${l.bedrooms} quartos</p>
+ <h3>Compartilhar</h3><p class="row share"><a target="_blank" href="https://wa.me/?text=${txt}">WhatsApp</a><a target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a><button onclick="navigator.clipboard.writeText(decodeURIComponent('${txt}'));toast('Texto copiado para grupo/Status')">Copiar para grupo ou Status</button></p>
+ <h3>Agendar visita</h3><div class="row"><input type="date" id="visitDate"><input type="time" id="visitTime" value="10:00"><button onclick="bookVisit(${id})">Agendar visita</button></div>
+ <h3>Reservar</h3><div class="row"><label>Entrada<input type="date" id="checkin"></label><label>Saída<input type="date" id="checkout"></label></div>
+ <p class="notice">Você paga metade agora (simulado), assina o contrato no ato e o valor fica retido até o dia seguinte ao fim da locação. Cancelamento com menos de 72h perde metade do sinal. ${new Date()<new Date(cfg.freeUntil||'2027-03-28')?'Tudo grátis no lançamento.':'Taxa de '+(cfg.feePercent||5)+'% descontada do anunciante.'}</p>
+ <label>Assinatura (digite seu nome)<input id="signName" placeholder="Nome completo"></label><p><button class="primary" onclick="reserve(${id})">Assinar contrato e pagar metade (simulado)</button></p>
+ <h3>Avaliações</h3>${revs.map(r=>`<p>${'⭐'.repeat(r.stars)} ${r.text}</p>`).join('')||'<p>Ainda sem avaliações publicadas.</p>'}`;d.showModal()};
+window.bookVisit=id=>{if(!state.user)return openAuth();const l=state.listings.find(x=>x.id===id);state.reservations.push({id:'v'+Date.now(),title:'Visita: '+l.title,checkin:$('#visitDate').value,checkout:$('#visitTime').value,total:0,deposit:0});render();toast('Visita agendada')};
+window.reserve=id=>{if(!state.user)return openAuth();const l=state.listings.find(x=>x.id===id),a=new Date($('#checkin').value),b=new Date($('#checkout').value),nights=Math.max(1,Math.round((b-a)/864e5));
+ if(isNaN(a)||isNaN(b)||b<=a)return toast('Escolha datas válidas');if(!$('#signName').value.trim())return toast('Digite seu nome para assinar');
+ const total=nights*l.price+l.cleaning;state.reservations.push({id:'r'+Date.now(),listingId:id,title:l.title,checkin:$('#checkin').value,checkout:$('#checkout').value,total,deposit:total/2});$('#detail').close();render();toast('Reserva criada: sinal de '+money(total/2)+' (simulado)')};
+window.cancelRes=id=>{const r=state.reservations.find(x=>x.id===id);if(!r)return;const h=(new Date(r.checkin)-Date.now())/36e5;toast(h<72?'Cancelamento a menos de 72h: metade do sinal retida (simulado)':'Reserva cancelada sem multa (simulado)');state.reservations=state.reservations.filter(x=>x.id!==id);render()};
+window.reviewRes=id=>{const r=state.reservations.find(x=>x.id===id);const stars=Number(prompt('Quantas estrelas? 1 a 5','5')),text=prompt('Seu comentário:');if(!text)return;
+ state.reviews.push({listingId:r.listingId,stars:Math.min(5,Math.max(1,stars||5)),text,approved:false,createdAt:Date.now()});render();toast('Avaliação enviada: aguarda OK do dono ou publica em 15 dias')};
+function openAuth(){const d=$('#auth');d.innerHTML=`<button onclick="this.closest('dialog').close()">Fechar ✕</button><h2>Entrar no Chacrou</h2>
+ <p class="muted">Cadastro com código de verificação e senha forte. Envio real por WhatsApp/e-mail aguarda integração; nesta versão o código aparece na tela como simulado.</p>
+ <form id="authForm" class="form" style="grid-template-columns:1fr"><label>Nome<input name="name" required></label><label>E-mail<input name="email" type="email" required></label>
+ <label>WhatsApp<input name="phone" placeholder="(19) 99999-9999"></label><label>Senha forte<input name="password" type="password" required placeholder="mín. 6, letra, número e especial"></label>
+ <button class="primary">Receber código de verificação</button></form><div id="codeArea"></div>`;d.showModal();
+ $('#authForm').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),p=f.get('password');
+  if(!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/.test(p))return toast('Senha fraca: use letra, número e especial');
+  const code=String(Math.floor(100000+Math.random()*900000));window._code=code;window._pending={name:f.get('name'),email:f.get('email'),phone:f.get('phone')};
+  $('#codeArea').innerHTML=`<p class="notice">Código simulado: <b>${code}</b> (válido por 10 minutos)</p><div class="row"><input id="codeInput" placeholder="Digite o código"><button class="primary" onclick="verifyCode()">Confirmar e entrar</button></div>`}}
+window.verifyCode=()=>{if($('#codeInput').value!==window._code)return toast('Código incorreto');state.user=window._pending;$('#auth').close();render();toast('Conta verificada. Bem-vindo ao Chacrou!')};
+$('#authBtn').onclick=()=>state.user?(confirm('Sair da conta?')&&(state.user=null,render())):openAuth();
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('active',x===b));$$('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+b.dataset.view))});
+$('#theme').onclick=()=>{document.body.classList.toggle('dark');localStorage.setItem('chacrouTheme',document.body.className)};if(localStorage.getItem('chacrouTheme')==='dark')document.body.classList.add('dark');
+['piscina','churrasqueira','wifi','pet friendly','salão de festas','campo'].forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>{amenity=amenity===a?'':a;$$('#amenities button').forEach(x=>x.classList.toggle('on',x.textContent===amenity));render()};$('#amenities').append(b)});
+[...new Set(state.listings.map(l=>l.city))].forEach(c=>$('#city').insertAdjacentHTML('beforeend',`<option>${c}</option>`));
+['q','city','sort'].forEach(id=>$('#'+id).addEventListener('input',render));
+$('#photos').onchange=e=>{const files=[...e.target.files].slice(0,8);$('#photoPreview').innerHTML='';files.forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(f);$('#photoPreview').append(img)});if(e.target.files.length>8)toast('Máximo de 8 fotos')};
+$('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user)return openAuth();if(!$('#mpConnect').checked)return toast('Conecte o Mercado Pago (simulado) para anunciar');
+ const f=new FormData(e.target),file=$('#photos').files[0];const add=img=>{state.listings.unshift({id:Date.now(),title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),likes:0,loves:0,rating:5,reviews:0,img:img||seed[0].img,desc:f.get('description')});render();toast('Anúncio publicado');document.querySelector('[data-view=home]').click()};
+ if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add()};
+$$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para aprovação do Admin'));
+const freeUntil=new Date(cfg.freeUntil||'2027-03-28');$('#freeBanner').textContent=new Date()<freeUntil?`🎉 Tudo grátis por 90 dias, até ${freeUntil.toLocaleDateString('pt-BR')} — depois, só ${cfg.feePercent||5}% do anunciante`:`Taxa Chacrou de ${cfg.feePercent||5}% descontada do anunciante`;
+render();
+// Supabase: quando SUPABASE_ANON_KEY estiver no Render, o cliente público pode ler anúncios reais via REST.
+// Sem a chave, a primeira versão funciona com dados locais/exemplos, sem expor credencial alguma.
+if(cfg.supabaseAnonKey){fetch(cfg.supabaseUrl+'/rest/v1/listings?select=*&active=eq.true',{headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+cfg.supabaseAnonKey}}).then(r=>r.ok?r.json():[]).then(rows=>{if(rows.length){state.listings=rows;render()}}).catch(()=>{})}

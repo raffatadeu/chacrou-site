@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chacrou — alugue chácaras, viva momentos</title><meta name="description" content="Encontre e anuncie chácaras para alugar com reserva, visita agendada e contrato digital.">
+<meta property="og:title" content="Chacrou"><meta property="og:description" content="alugue chácaras, viva momentos"><meta property="og:url" content="https://chacrou.com.br">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%230E7A3D' d='M50 95C25 70 12 52 12 35A38 38 0 1 1 88 35C88 52 75 70 50 95Z'/%3E%3Ccircle cx='50' cy='38' r='24' fill='white'/%3E%3Cpath fill='%23FF8A1E' d='M28 43 50 24l22 19v18H28Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css"></head><body>
+<header><a class="brand" href="#"><span class="pin">⌂</span><span>Chacrou<small>alugue chácaras, viva momentos</small></span></a>
+<nav><button data-view="home" class="active">Explorar</button><button data-view="favorites">Favoritos</button><button data-view="announce">Anunciar</button><button data-view="mine">Minhas reservas</button><button data-view="ads">Anuncie no Chacrou</button><button data-view="admin" id="adminTab" hidden>Admin</button></nav>
+<div class="actions"><button id="theme" aria-label="Modo noturno">🌙</button><button id="authBtn" class="primary">Entrar</button></div></header>
+<div class="banner" id="freeBanner"></div>
+<main>
+<section id="view-home" class="view active"><div class="hero"><h1>Chácaras para viver bons momentos</h1><p>Busque, favorite, agende visita e reserve com contrato digital.</p>
+<div class="search"><input id="q" placeholder="Cidade, bairro ou nome da chácara"><select id="city"><option value="">Todas as cidades</option></select><select id="sort"><option value="recommended">Recomendadas</option><option value="priceAsc">Menor preço</option><option value="priceDesc">Maior preço</option><option value="rating">Melhor avaliação</option></select></div>
+<div class="chips" id="amenities"></div></div><h2>Recomendadas e anúncios</h2><div id="grid" class="grid"></div></section>
+<section id="view-favorites" class="view"><h1>Meus favoritos</h1><div id="favGrid" class="grid"></div></section>
+<section id="view-announce" class="view"><h1>Anunciar minha chácara</h1><p class="notice">Para anunciar é preciso conta verificada e Mercado Pago conectado. Nesta primeira versão pública, a conexão e os pagamentos estão <b>simulados</b> até a integração oficial.</p>
+<form id="announceForm" class="form"><label>Nome da chácara<input name="title" required></label><label>Cidade<input name="city" required></label><label>Bairro<input name="neighborhood"></label>
+<label>Diária (R$)<input name="price" type="number" min="1" required></label><label>Diária fim de semana (R$)<input name="weekend" type="number" min="1"></label><label>Limpeza (R$)<input name="cleaning" type="number" min="0" value="0"></label>
+<label>Quartos<input name="bedrooms" type="number" min="1" value="2"></label><label>Capacidade<input name="capacity" type="number" min="1" value="10"></label>
+<label class="wide">Estrutura (separe por vírgula)<input name="amenities" placeholder="piscina, churrasqueira, wifi"></label>
+<label class="wide">Descrição<textarea name="description" rows="4"></textarea></label>
+<label class="wide">Fotos (até 8)<input id="photos" type="file" accept="image/*" multiple></label><div id="photoPreview" class="previews wide"></div>
+<label class="wide">Datas disponíveis / bloqueadas<input name="dates" placeholder="Ex.: disponível em janeiro; bloqueado 10 a 12/01"></label>
+<label class="wide">Horários de visita<input name="visits" placeholder="Ex.: sábado 10h, domingo 15h"></label>
+<label class="check wide"><input type="checkbox" id="mpConnect"> Conectar Mercado Pago (simulado nesta versão) — liberação no dia seguinte ao fim da locação</label>
+<button class="primary wide">Publicar anúncio</button></form></section>
+<section id="view-mine" class="view"><h1>Minhas reservas e visitas</h1><div id="mineList"></div></section>
+<section id="view-ads" class="view"><h1>Anuncie no Chacrou</h1><p>Empresas da região podem aparecer como <b>Patrocinado</b> na busca. Pagamento e aprovação do Admin estão simulados nesta versão.</p>
+<div class="cards"><article><h3>Impulsionar chácara</h3><p>Topo do Chacrou, Instagram, Facebook e sites parceiros.</p><button class="primary buySim">Impulsionar (simulado)</button></article>
+<article><h3>Anúncio de empresa</h3><p>Card patrocinado para mercado, bebidas, piscina e serviços locais.</p><button class="primary buySim">Comprar espaço (simulado)</button></article></div></section>
+<section id="view-admin" class="view"><h1>Admin — só Rafael</h1><div id="adminStats" class="cards"></div><p class="notice">Taxa, período grátis, anúncios, impulsionamentos e receitas serão administrados aqui. Valores reais entram com Mercado Pago oficial.</p></section>
+</main>
+<dialog id="detail"></dialog><dialog id="auth"></dialog><div id="toast"></div>
+<footer>Chacrou © 2026 · chacrou.com.br · Pagamentos simulados nesta primeira versão</footer>
+<script src="/config.js"></script><script src="/app.js"></script></body></html>
