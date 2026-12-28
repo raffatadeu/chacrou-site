@@ -68,7 +68,6 @@ $('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user)return openAut
  const f=new FormData(e.target),file=$('#photos').files[0];const add=img=>{state.listings.unshift({id:Date.now(),title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),likes:0,loves:0,rating:5,reviews:0,img:img||seed[0].img,desc:f.get('description')});render();toast('Anúncio publicado');document.querySelector('[data-view=home]').click()};
  if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add()};
 $$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para aprovação do Admin'));
-const freeUntil=new Date(cfg.freeUntil||'2027-03-28');$('#freeBanner').textContent=new Date()<freeUntil?`🎉 Tudo grátis por 90 dias, até ${freeUntil.toLocaleDateString('pt-BR')}`:`Taxa Chacrou de ${cfg.feePercent||5}% descontada do anunciante`;
 render();
 // Supabase: quando SUPABASE_ANON_KEY estiver no Render, o cliente público pode ler anúncios reais via REST.
 // Sem a chave, a primeira versão funciona com dados locais/exemplos, sem expor credencial alguma.
