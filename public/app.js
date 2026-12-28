@@ -8,7 +8,7 @@ const seed=[
 {id:5,title:'Casa de Campo Ipê Amarelo',city:'Atibaia',neighborhood:'Portão',price:890,weekend:1150,cleaning:200,bedrooms:4,capacity:18,amenities:['piscina','churrasqueira','ar-condicionado','wifi'],likes:16,loves:17,rating:4.9,reviews:8,img:'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80',desc:'Casa charmosa com pergolado gourmet e pôr do sol na varanda.',example:true},
 {id:6,title:'Recanto do Sossego',city:'Campinas',neighborhood:'Sousas',price:720,weekend:920,cleaning:160,bedrooms:3,capacity:16,amenities:['piscina','churrasqueira','wifi','playground'],likes:11,loves:8,rating:4.8,reviews:6,img:'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',desc:'Área gourmet completa e gramado para as crianças em Sousas.',example:true}];
 seed.forEach((l,i)=>{l.blockedDates=[5,6,12].map(d=>{const t=new Date();t.setDate(t.getDate()+d+i);return t.toISOString().slice(0,10)});l.visitSlots=[{weekday:6,time:'10:00',recurring:true},{weekday:0,time:'15:00',recurring:true}]});
-let state=JSON.parse(localStorage.getItem('chacrouState')||'null')||{listings:seed,favs:[],likes:[],loves:[],user:null,reservations:[],reviews:[]};
+let state=JSON.parse(localStorage.getItem('chacrouState')||'null')||{listings:seed,favs:[],likes:[],loves:[],user:null,reservations:[],reviews:[],mpConnected:false,pixKey:'',transferred:0};
 let amenity='';
 const save=()=>localStorage.setItem('chacrouState',JSON.stringify(state));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)};
@@ -45,7 +45,15 @@ function render(){const list=filtered();$('#grid').innerHTML=list.map(card).join
  $('#authBtn').textContent=state.user?state.user.name.split(' ')[0]:'Entrar';
  const isAdmin=state.user&&cfg.adminEmail&&state.user.email.toLowerCase()===cfg.adminEmail.toLowerCase();$('#adminTab').hidden=!isAdmin;
  if(isAdmin)$('#adminStats').innerHTML=`<article><h3>${state.listings.length}</h3><p>anúncios</p></article><article><h3>${state.reservations.length}</h3><p>reservas</p></article><article><h3>${cfg.feePercent||5}%</h3><p>taxa após período grátis</p></article><article><h3>${cfg.freeUntil||'2027-03-28'}</h3><p>grátis até</p></article>`;
- save()}
+ save();drawWallet()}
+
+function mpBalances(){const today=iso(new Date());let blocked=0,released=0;
+ (state.reservations||[]).filter(r=>r.total>0).forEach(r=>{if(r.checkout&&r.checkout<today)released+=r.total;else blocked+=r.total});
+ released=Math.max(0,released-(state.transferred||0));return{blocked,released,transferred:state.transferred||0}}
+function drawWallet(){const b=mpBalances();const set=(id,v)=>{const e=$(id);if(e)e.textContent=money(v)};
+ set('#mpBlocked',b.blocked);set('#mpReleased',b.released);set('#mpTransferred',b.transferred);
+ const st=$('#mpStatus');if(st)st.textContent=state.mpConnected?'Conta Mercado Pago conectada (simulado nesta versão). Saldo bloqueado libera no dia seguinte ao fim de cada locação.':'Conta Mercado Pago ainda não conectada nesta versão simulada.';
+ const pk=$('#pixKey');if(pk&&state.pixKey&&!pk.value)pk.value=state.pixKey}
 window.toggleFav=id=>{state.favs=state.favs.includes(id)?state.favs.filter(x=>x!==id):[...state.favs,id];render();toast('Favoritos atualizados')};
 window.react=(id,k)=>{const l=state.listings.find(x=>x.id===id),arr=state[k];if(arr.includes(id)){state[k]=arr.filter(x=>x!==id);l[k]--}else{state[k].push(id);l[k]++}render()};
 function shareText(l){return `🏡 ${l.title} — ${l.city}/${l.neighborhood}\n💰 ${money(l.price)}/diária · ${l.capacity} pessoas · ${l.bedrooms} quartos\n${l.amenities.join(' · ')}\nReserve no Chacrou: https://chacrou.com.br/?chacara=${l.id}`}
@@ -96,6 +104,10 @@ mountCalendar($('#announceCalendar'),{toggle:true,blocked:()=>announceBlocked,se
 $('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user)return openAuth();if(!$('#mpConnect').checked)return toast('Conecte o Mercado Pago (simulado) para anunciar');
  const f=new FormData(e.target),file=$('#photos').files[0];const add=img=>{state.listings.unshift({id:Date.now(),title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),likes:0,loves:0,rating:5,reviews:0,img:img||seed[0].img,desc:f.get('description'),blockedDates:[...announceBlocked],visitSlots:[...announceSlots]});render();toast('Anúncio publicado');document.querySelector('[data-view=home]').click()};
  if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add()};
+
+$('#mpHowBtn').onclick=()=>{const h=$('#mpHow');h.hidden=!h.hidden};
+$('#mpConnectBtn').onclick=()=>{state.mpConnected=true;const c=$('#mpConnect');if(c)c.checked=true;render();toast('Mercado Pago conectado (simulado nesta versão)')};
+$('#pixTransferBtn').onclick=()=>{const key=$('#pixKey').value.trim();if(!state.mpConnected)return toast('Conecte sua conta Mercado Pago primeiro');if(!key)return toast('Digite sua chave Pix');const b=mpBalances();if(b.released<=0)return toast('Ainda não há saldo liberado para transferir');state.pixKey=key;state.transferred=(state.transferred||0)+b.released;render();toast('Transferência de '+money(b.released)+' para seu Pix registrada (simulado)')};
 $$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para aprovação do Admin'));
 render();
 // Supabase: quando SUPABASE_ANON_KEY estiver no Render, o cliente público pode ler anúncios reais via REST.
