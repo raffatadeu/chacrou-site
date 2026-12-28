@@ -114,7 +114,7 @@ $('#pixTransferBtn').onclick=()=>{const key=$('#pixKey').value.trim();if(!state.
 $$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para aprovação do Admin'));
 
 function fromDb(r){return{id:r.id,title:r.title,city:r.city,neighborhood:r.neighborhood||'',price:Number(r.price),weekend:Number(r.weekend||r.price),cleaning:Number(r.cleaning||0),bedrooms:r.bedrooms,capacity:r.capacity,amenities:r.amenities||[],likes:r.likes||0,loves:r.loves||0,rating:Number(r.rating||5),reviews:r.reviews||0,img:r.img||seed[0].img,desc:r.description||'',example:!!r.example,blockedDates:r.blocked_dates||[],visitSlots:r.visit_slots||[]}}
-async function loadRealListings(){try{const r=await fetch('/api/listings');if(!r.ok)return;const d=await r.json();const real=(d.listings||[]).map(fromDb);if(real.length){const examples=state.listings.filter(l=>l.example);state.listings=[...real,...examples];render()}}catch(e){}}
+async function loadRealListings(){try{const r=await fetch('/api/listings');if(!r.ok)return;const d=await r.json();const real=(d.listings||[]).map(fromDb);const examples=state.listings.filter(l=>l.example);state.listings=[...real,...examples];render()}catch(e){}}
 render();loadRealListings();
 // Supabase: quando SUPABASE_ANON_KEY estiver no Render, o cliente público pode ler anúncios reais via REST.
 // Sem a chave, a primeira versão funciona com dados locais/exemplos, sem expor credencial alguma.
