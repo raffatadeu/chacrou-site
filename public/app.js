@@ -7,11 +7,30 @@ const seed=[
 {id:4,title:'Sítio Boa Vista',city:'Itu',neighborhood:'Estrada do Pirapitingui',price:480,weekend:620,cleaning:100,bedrooms:3,capacity:12,amenities:['piscina','pet friendly','wifi','churrasqueira'],likes:9,loves:13,rating:5,reviews:4,img:'https://images.unsplash.com/photo-1449157291145-7efd050a4d0e?auto=format&fit=crop&w=900&q=80',desc:'Pomar, horta, piscina e vista para as colinas.',example:true},
 {id:5,title:'Casa de Campo Ipê Amarelo',city:'Atibaia',neighborhood:'Portão',price:890,weekend:1150,cleaning:200,bedrooms:4,capacity:18,amenities:['piscina','churrasqueira','ar-condicionado','wifi'],likes:16,loves:17,rating:4.9,reviews:8,img:'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=900&q=80',desc:'Casa charmosa com pergolado gourmet e pôr do sol na varanda.',example:true},
 {id:6,title:'Recanto do Sossego',city:'Campinas',neighborhood:'Sousas',price:720,weekend:920,cleaning:160,bedrooms:3,capacity:16,amenities:['piscina','churrasqueira','wifi','playground'],likes:11,loves:8,rating:4.8,reviews:6,img:'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80',desc:'Área gourmet completa e gramado para as crianças em Sousas.',example:true}];
+seed.forEach((l,i)=>{l.blockedDates=[5,6,12].map(d=>{const t=new Date();t.setDate(t.getDate()+d+i);return t.toISOString().slice(0,10)});l.visitSlots=[{weekday:6,time:'10:00',recurring:true},{weekday:0,time:'15:00',recurring:true}]});
 let state=JSON.parse(localStorage.getItem('chacrouState')||'null')||{listings:seed,favs:[],likes:[],loves:[],user:null,reservations:[],reviews:[]};
 let amenity='';
 const save=()=>localStorage.setItem('chacrouState',JSON.stringify(state));
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2800)};
 const score=l=>l.likes+l.loves*2+(l.boosted?100:0);
+
+const iso=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
+const fmtDate=s=>s?new Date(s+'T12:00').toLocaleDateString('pt-BR'):'';
+const WEEKDAYS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+function calendarHTML(month,blocked,selected,range,toggle){
+ const y=month.getFullYear(),m=month.getMonth(),first=new Date(y,m,1),days=new Date(y,m+1,0).getDate(),today=iso(new Date());
+ let h=`<div class="cal"><div class="cal-head"><button type="button" data-cal-nav="-1">‹</button><b>${first.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b><button type="button" data-cal-nav="1">›</button></div><div class="cal-grid">${['D','S','T','Q','Q','S','S'].map(d=>`<span class="dow">${d}</span>`).join('')}`;
+ for(let i=0;i<first.getDay();i++)h+='<span class="cal-day empty"></span>';
+ for(let d=1;d<=days;d++){const s=iso(new Date(y,m,d)),isBlocked=blocked.includes(s),past=s<today;
+  const cls=['cal-day',s===today?'today':'',selected===s?'selected':'',range&&range[0]&&range[1]&&s>range[0]&&s<range[1]?'inrange':'',toggle&&isBlocked?'toggle-blocked':''].join(' ');
+  const dis=(!toggle&&(isBlocked||past))||(toggle&&past)?'disabled':'';
+  h+=`<button type="button" class="${cls}" data-cal-day="${s}" ${dis} title="${isBlocked?'Indisponível':'Disponível'}">${d}</button>`}
+ return h+'</div></div>'}
+function mountCalendar(el,opts){let month=new Date();month.setDate(1);
+ const draw=()=>{el.innerHTML=calendarHTML(month,opts.blocked(),opts.selected(),opts.range?opts.range():null,opts.toggle);
+  el.querySelectorAll('[data-cal-nav]').forEach(b=>b.onclick=()=>{month.setMonth(month.getMonth()+Number(b.dataset.calNav));draw()});
+  el.querySelectorAll('[data-cal-day]').forEach(b=>b.onclick=()=>{opts.onPick(b.dataset.calDay);draw()})};
+ draw();return draw}
 function filtered(){let a=[...state.listings];const q=$('#q').value.toLowerCase(),c=$('#city').value;
  a=a.filter(l=>(!q||`${l.title} ${l.city} ${l.neighborhood}`.toLowerCase().includes(q))&&(!c||l.city===c)&&(!amenity||l.amenities.includes(amenity)));
  const s=$('#sort').value;a.sort((x,y)=>s==='priceAsc'?x.price-y.price:s==='priceDesc'?y.price-x.price:s==='rating'?y.rating-x.rating:score(y)-score(x));return a}
@@ -35,15 +54,18 @@ window.openDetail=id=>{const l=state.listings.find(x=>x.id===id),d=$('#detail'),
  d.innerHTML=`<button onclick="this.closest('dialog').close()">Fechar ✕</button><h2>${l.title}</h2><img src="${l.img}" style="width:100%;height:300px;object-fit:cover;border-radius:18px">
  <p><b>${money(l.price)}/diária</b> · fim de semana ${money(l.weekend)} · limpeza ${money(l.cleaning)}</p><p>${l.desc}</p><p class="muted">${l.city} · ${l.neighborhood} · ${l.capacity} pessoas · ${l.bedrooms} quartos</p>
  <h3>Compartilhar</h3><p class="row share"><a target="_blank" href="https://wa.me/?text=${txt}">WhatsApp</a><a target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a><button onclick="navigator.clipboard.writeText(decodeURIComponent('${txt}'));toast('Texto copiado para grupo/Status')">Copiar para grupo ou Status</button></p>
- <h3>Agendar visita</h3><div class="row"><input type="date" id="visitDate"><input type="time" id="visitTime" value="10:00"><button onclick="bookVisit(${id})">Agendar visita</button></div>
- <h3>Reservar</h3><div class="row"><label>Entrada<input type="date" id="checkin"></label><label>Saída<input type="date" id="checkout"></label></div>
+ <h3>Agendar visita</h3><p class="muted">Dias em branco estão disponíveis; dias em cinza estão indisponíveis e não dá para selecionar.${(l.visitSlots&&l.visitSlots.length)?'<br>Horários do dono: '+l.visitSlots.map(s=>WEEKDAYS[s.weekday]+' às '+s.time+(s.recurring?' (recorrente, toda semana)':'')).join(' · '):''}</p><div id="visitCalendar"></div><p id="visitChosen" class="muted">Escolha o dia da visita no calendário.</p><div class="row"><input type="time" id="visitTime" value="10:00"><button onclick="bookVisit(${id})">Agendar visita</button></div>
+ <h3>Reservar</h3><p class="muted">Toque no dia de entrada e depois no dia de saída. Dias em cinza estão indisponíveis.</p><div id="reserveCalendar"></div><p id="reserveChosen" class="muted">Escolha entrada e saída no calendário.</p>
  <p class="notice">Você paga metade agora (simulado), assina o contrato no ato e o valor fica retido até o dia seguinte ao fim da locação. Cancelamento com menos de 72h perde metade do sinal. ${new Date()<new Date(cfg.freeUntil||'2027-03-28')?'Tudo grátis no lançamento.':'Taxa de '+(cfg.feePercent||5)+'% descontada do anunciante.'}</p>
  <label>Assinatura (digite seu nome)<input id="signName" placeholder="Nome completo"></label><p><button class="primary" onclick="reserve(${id})">Assinar contrato e pagar metade (simulado)</button></p>
- <h3>Avaliações</h3>${revs.map(r=>`<p>${'⭐'.repeat(r.stars)} ${r.text}</p>`).join('')||'<p>Ainda sem avaliações publicadas.</p>'}`;d.showModal()};
-window.bookVisit=id=>{if(!state.user)return openAuth();const l=state.listings.find(x=>x.id===id);state.reservations.push({id:'v'+Date.now(),title:'Visita: '+l.title,checkin:$('#visitDate').value,checkout:$('#visitTime').value,total:0,deposit:0});render();toast('Visita agendada')};
-window.reserve=id=>{if(!state.user)return openAuth();const l=state.listings.find(x=>x.id===id),a=new Date($('#checkin').value),b=new Date($('#checkout').value),nights=Math.max(1,Math.round((b-a)/864e5));
+ <h3>Avaliações</h3>${revs.map(r=>`<p>${'⭐'.repeat(r.stars)} ${r.text}</p>`).join('')||'<p>Ainda sem avaliações publicadas.</p>'}`;d.showModal();
+ window._visitDate='';window._checkin='';window._checkout='';
+ mountCalendar($('#visitCalendar'),{blocked:()=>l.blockedDates||[],selected:()=>window._visitDate,onPick:s=>{window._visitDate=s;$('#visitChosen').textContent='Visita em '+fmtDate(s)+' ('+WEEKDAYS[new Date(s+'T12:00').getDay()]+')';const slot=(l.visitSlots||[]).find(x=>x.weekday===new Date(s+'T12:00').getDay());if(slot)$('#visitTime').value=slot.time}});
+ mountCalendar($('#reserveCalendar'),{blocked:()=>l.blockedDates||[],selected:()=>window._checkin,range:()=>[window._checkin,window._checkout],onPick:s=>{if(!window._checkin||(window._checkin&&window._checkout)||s<=window._checkin){window._checkin=s;window._checkout=''}else{const bad=(l.blockedDates||[]).some(x=>x>window._checkin&&x<s);if(bad){toast('Há dias indisponíveis nesse período');return}window._checkout=s}$('#reserveChosen').textContent='Entrada: '+fmtDate(window._checkin)+(window._checkout?' · Saída: '+fmtDate(window._checkout):' · agora toque no dia de saída')}})};
+window.bookVisit=id=>{if(!state.user)return openAuth();if(!window._visitDate)return toast('Escolha o dia da visita no calendário');const l=state.listings.find(x=>x.id===id);state.reservations.push({id:'v'+Date.now(),title:'Visita: '+l.title,checkin:window._visitDate,checkout:$('#visitTime').value,total:0,deposit:0});render();toast('Visita agendada')};
+window.reserve=id=>{if(!state.user)return openAuth();const l=state.listings.find(x=>x.id===id),a=new Date(window._checkin),b=new Date(window._checkout),nights=Math.max(1,Math.round((b-a)/864e5));
  if(isNaN(a)||isNaN(b)||b<=a)return toast('Escolha datas válidas');if(!$('#signName').value.trim())return toast('Digite seu nome para assinar');
- const total=nights*l.price+l.cleaning;state.reservations.push({id:'r'+Date.now(),listingId:id,title:l.title,checkin:$('#checkin').value,checkout:$('#checkout').value,total,deposit:total/2});$('#detail').close();render();toast('Reserva criada: sinal de '+money(total/2)+' (simulado)')};
+ const total=nights*l.price+l.cleaning;state.reservations.push({id:'r'+Date.now(),listingId:id,title:l.title,checkin:window._checkin,checkout:window._checkout,total,deposit:total/2});$('#detail').close();render();toast('Reserva criada: sinal de '+money(total/2)+' (simulado)')};
 window.cancelRes=id=>{const r=state.reservations.find(x=>x.id===id);if(!r)return;const h=(new Date(r.checkin)-Date.now())/36e5;toast(h<72?'Cancelamento a menos de 72h: metade do sinal retida (simulado)':'Reserva cancelada sem multa (simulado)');state.reservations=state.reservations.filter(x=>x.id!==id);render()};
 window.reviewRes=id=>{const r=state.reservations.find(x=>x.id===id);const stars=Number(prompt('Quantas estrelas? 1 a 5','5')),text=prompt('Seu comentário:');if(!text)return;
  state.reviews.push({listingId:r.listingId,stars:Math.min(5,Math.max(1,stars||5)),text,approved:false,createdAt:Date.now()});render();toast('Avaliação enviada: aguarda OK do dono ou publica em 15 dias')};
@@ -64,8 +86,15 @@ $('#theme').onclick=()=>{document.body.classList.toggle('dark');localStorage.set
 [...new Set(state.listings.map(l=>l.city))].forEach(c=>$('#city').insertAdjacentHTML('beforeend',`<option>${c}</option>`));
 ['q','city','sort'].forEach(id=>$('#'+id).addEventListener('input',render));
 $('#photos').onchange=e=>{const files=[...e.target.files].slice(0,8);$('#photoPreview').innerHTML='';files.forEach(f=>{const img=document.createElement('img');img.src=URL.createObjectURL(f);$('#photoPreview').append(img)});if(e.target.files.length>8)toast('Máximo de 8 fotos')};
+
+let announceBlocked=[],announceSlots=[];
+function drawSlots(){$('#visitSlots').innerHTML=announceSlots.map((s,i)=>`<span class="slot">${WEEKDAYS[s.weekday]} às ${s.time}${s.recurring?' · recorrente 🔁':''}<button type="button" onclick="removeSlot(${i})">✕</button></span>`).join('')||'<span class="muted">Nenhum horário adicionado ainda.</span>'}
+window.removeSlot=i=>{announceSlots.splice(i,1);drawSlots()};
+$('#addVisitSlot').onclick=()=>{const s={weekday:Number($('#visitWeekday').value),time:$('#visitSlotTime').value,recurring:$('#visitRecurring').checked};if(!s.time)return toast('Escolha o horário');if(announceSlots.some(x=>x.weekday===s.weekday&&x.time===s.time))return toast('Esse horário já foi adicionado');announceSlots.push(s);drawSlots();toast('Horário de visita adicionado'+(s.recurring?' como recorrente':''))};
+drawSlots();
+mountCalendar($('#announceCalendar'),{toggle:true,blocked:()=>announceBlocked,selected:()=>'',onPick:s=>{announceBlocked=announceBlocked.includes(s)?announceBlocked.filter(x=>x!==s):[...announceBlocked,s].sort();$('#blockedSummary').textContent=announceBlocked.length?'Datas bloqueadas: '+announceBlocked.map(fmtDate).join(', '):'Nenhuma data bloqueada.'}});
 $('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user)return openAuth();if(!$('#mpConnect').checked)return toast('Conecte o Mercado Pago (simulado) para anunciar');
- const f=new FormData(e.target),file=$('#photos').files[0];const add=img=>{state.listings.unshift({id:Date.now(),title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),likes:0,loves:0,rating:5,reviews:0,img:img||seed[0].img,desc:f.get('description')});render();toast('Anúncio publicado');document.querySelector('[data-view=home]').click()};
+ const f=new FormData(e.target),file=$('#photos').files[0];const add=img=>{state.listings.unshift({id:Date.now(),title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),likes:0,loves:0,rating:5,reviews:0,img:img||seed[0].img,desc:f.get('description'),blockedDates:[...announceBlocked],visitSlots:[...announceSlots]});render();toast('Anúncio publicado');document.querySelector('[data-view=home]').click()};
  if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add()};
 $$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para aprovação do Admin'));
 render();

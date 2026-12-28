@@ -18,8 +18,8 @@
 <label class="wide">Estrutura (separe por vírgula)<input name="amenities" placeholder="piscina, churrasqueira, wifi"></label>
 <label class="wide">Descrição<textarea name="description" rows="4"></textarea></label>
 <label class="wide">Fotos (até 8)<input id="photos" type="file" accept="image/*" multiple></label><div id="photoPreview" class="previews wide"></div>
-<label class="wide">Datas disponíveis / bloqueadas<input name="dates" placeholder="Ex.: disponível em janeiro; bloqueado 10 a 12/01"></label>
-<label class="wide">Horários de visita<input name="visits" placeholder="Ex.: sábado 10h, domingo 15h"></label>
+<div class="wide"><b>Datas disponíveis / bloqueadas</b><p class="muted" style="margin:4px 0">Toque num dia para bloquear ou liberar. <span class="legend"><i class="sw avail"></i> disponível</span> <span class="legend"><i class="sw blocked"></i> bloqueado / indisponível</span></p><div id="announceCalendar"></div><p id="blockedSummary" class="muted">Nenhuma data bloqueada.</p></div>
+<div class="wide"><b>Horários de visita</b><div class="row" style="margin-top:8px"><select id="visitWeekday" style="flex:1"><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6" selected>Sábado</option></select><input type="time" id="visitSlotTime" value="10:00" style="flex:1"><label class="check"><input type="checkbox" id="visitRecurring" checked> Recorrente (toda semana)</label><button type="button" id="addVisitSlot">Adicionar horário</button></div><div id="visitSlots" class="row" style="margin-top:10px"></div></div>
 <label class="check wide"><input type="checkbox" id="mpConnect"> Conectar Mercado Pago (simulado nesta versão) — liberação no dia seguinte ao fim da locação</label>
 <button class="primary wide">Publicar anúncio</button></form></section>
 <section id="view-mine" class="view"><h1>Minhas reservas e visitas</h1><div id="mineList"></div></section>
