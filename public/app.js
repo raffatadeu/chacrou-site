@@ -102,14 +102,20 @@ $('#addVisitSlot').onclick=()=>{const s={weekday:Number($('#visitWeekday').value
 drawSlots();
 mountCalendar($('#announceCalendar'),{toggle:true,blocked:()=>announceBlocked,selected:()=>'',onPick:s=>{announceBlocked=announceBlocked.includes(s)?announceBlocked.filter(x=>x!==s):[...announceBlocked,s].sort();$('#blockedSummary').textContent=announceBlocked.length?'Datas bloqueadas: '+announceBlocked.map(fmtDate).join(', '):'Nenhuma data bloqueada.'}});
 $('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user)return openAuth();if(!$('#mpConnect').checked)return toast('Conecte o Mercado Pago (simulado) para anunciar');
- const f=new FormData(e.target),file=$('#photos').files[0];const add=img=>{state.listings.unshift({id:Date.now(),title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),likes:0,loves:0,rating:5,reviews:0,img:img||seed[0].img,desc:f.get('description'),blockedDates:[...announceBlocked],visitSlots:[...announceSlots]});render();toast('Anúncio publicado');document.querySelector('[data-view=home]').click()};
+ const f=new FormData(e.target),file=$('#photos').files[0];const add=async img=>{const draft={title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),img:img||seed[0].img,description:f.get('description'),blockedDates:[...announceBlocked],visitSlots:[...announceSlots]};
+  try{const r=await fetch('/api/listings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(draft)});const d=await r.json();if(!r.ok)throw new Error(d.error||'erro');state.listings.unshift(fromDb(d.listing));render();toast('Anúncio publicado e salvo no banco: já aparece para todos')}
+  catch(err){state.listings.unshift({id:Date.now(),...draft,desc:draft.description,likes:0,loves:0,rating:5,reviews:0});render();toast('Anúncio salvo só neste aparelho: banco indisponível agora')}
+  document.querySelector('[data-view=home]').click()};
  if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add()};
 
 $('#mpHowBtn').onclick=()=>{const h=$('#mpHow');h.hidden=!h.hidden};
 $('#mpConnectBtn').onclick=()=>{state.mpConnected=true;const c=$('#mpConnect');if(c)c.checked=true;render();toast('Mercado Pago conectado (simulado nesta versão)')};
 $('#pixTransferBtn').onclick=()=>{const key=$('#pixKey').value.trim();if(!state.mpConnected)return toast('Conecte sua conta Mercado Pago primeiro');if(!key)return toast('Digite sua chave Pix');const b=mpBalances();if(b.released<=0)return toast('Ainda não há saldo liberado para transferir');state.pixKey=key;state.transferred=(state.transferred||0)+b.released;render();toast('Transferência de '+money(b.released)+' para seu Pix registrada (simulado)')};
 $$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para aprovação do Admin'));
-render();
+
+function fromDb(r){return{id:r.id,title:r.title,city:r.city,neighborhood:r.neighborhood||'',price:Number(r.price),weekend:Number(r.weekend||r.price),cleaning:Number(r.cleaning||0),bedrooms:r.bedrooms,capacity:r.capacity,amenities:r.amenities||[],likes:r.likes||0,loves:r.loves||0,rating:Number(r.rating||5),reviews:r.reviews||0,img:r.img||seed[0].img,desc:r.description||'',example:!!r.example,blockedDates:r.blocked_dates||[],visitSlots:r.visit_slots||[]}}
+async function loadRealListings(){try{const r=await fetch('/api/listings');if(!r.ok)return;const d=await r.json();const real=(d.listings||[]).map(fromDb);if(real.length){const examples=state.listings.filter(l=>l.example);state.listings=[...real,...examples];render()}}catch(e){}}
+render();loadRealListings();
 // Supabase: quando SUPABASE_ANON_KEY estiver no Render, o cliente público pode ler anúncios reais via REST.
 // Sem a chave, a primeira versão funciona com dados locais/exemplos, sem expor credencial alguma.
 if(cfg.supabaseAnonKey){fetch(cfg.supabaseUrl+'/rest/v1/listings?select=*&active=eq.true',{headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+cfg.supabaseAnonKey}}).then(r=>r.ok?r.json():[]).then(rows=>{if(rows.length){state.listings=rows;render()}}).catch(()=>{})}
