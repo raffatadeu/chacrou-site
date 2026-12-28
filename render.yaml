@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: chacrou
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: SUPABASE_URL
+        value: https://ffoybnyaroiiikfbbmse.supabase.co
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: FREE_UNTIL
+        value: "2027-03-28"
+      - key: FEE_PERCENT
+        value: "5"
+    domains:
+      - chacrou.com.br
+      - www.chacrou.com.br

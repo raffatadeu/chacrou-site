@@ -1,0 +1,1 @@
+{"description":"Chacrou - alugue chácaras, viva momentos","engines":{"node":">=18"},"name":"chacrou-site","private":true,"scripts":{"start":"node server.js","test":"node --check server.js && node --check public/app.js"},"version":"1.0.0"}
