@@ -29,6 +29,17 @@ http.createServer(async(req,res)=>{
    return json(res,201,{listing:saved[0]});
   }catch(e){return json(res,502,{error:'não foi possível salvar o anúncio'})}
  }
+ if(url.pathname==='/api/listings/block'&&req.method==='POST'){
+  if(!SUPA_KEY)return json(res,503,{error:'banco não configurado'});
+  try{const b=await readBody(req);const id=Number(b.id);const dates=(Array.isArray(b.dates)?b.dates:[]).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0,366);
+   if(!id||!dates.length)return json(res,400,{error:'anúncio e datas obrigatórios'});
+   const rows=await supa('listings?id=eq.'+id+'&select=id,blocked_dates');if(!rows.length)return json(res,404,{error:'anúncio não encontrado'});
+   const cur=Array.isArray(rows[0].blocked_dates)?rows[0].blocked_dates:[];
+   const next=b.unblock?cur.filter(d=>!dates.includes(d)):[...new Set([...cur,...dates])].sort();
+   const saved=await supa('listings?id=eq.'+id,{method:'PATCH',body:JSON.stringify({blocked_dates:next})});
+   return json(res,200,{blocked_dates:saved[0].blocked_dates});
+  }catch(e){return json(res,502,{error:'não foi possível atualizar o calendário'})}
+ }
  let file=path.join(root,url.pathname==='/'?'index.html':decodeURIComponent(url.pathname));
  if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory())file=path.join(root,'index.html');
  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});
