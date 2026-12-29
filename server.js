@@ -38,6 +38,37 @@ http.createServer(async(req,res)=>{
    return json(res,200,{blocked_dates:saved});
   }catch(e){return json(res,502,{error:'não foi possível atualizar o calendário'})}
  }
+ const MP_ID=process.env.MP_CLIENT_ID||'',MP_SECRET=process.env.MP_CLIENT_SECRET||'',RPC_KEY=process.env.RPC_KEY||'';
+ if(url.pathname==='/api/mercadopago/connect'){
+  const owner=url.searchParams.get('owner')||'';
+  if(!MP_ID)return json(res,503,{error:'Mercado Pago ainda não configurado'});
+  const auth='https://auth.mercadopago.com.br/authorization?client_id='+encodeURIComponent(MP_ID)+'&response_type=code&platform_id=mp&redirect_uri='+encodeURIComponent('https://chacrou.com.br/api/mercadopago/callback')+'&state='+encodeURIComponent(owner);
+  res.writeHead(302,{Location:auth});return res.end();
+ }
+ if(url.pathname==='/api/mercadopago/callback'){
+  try{const code=url.searchParams.get('code'),owner=url.searchParams.get('state');
+   const r=await fetch('https://api.mercadopago.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:MP_ID,client_secret:MP_SECRET,grant_type:'authorization_code',code,redirect_uri:'https://chacrou.com.br/api/mercadopago/callback'})});
+   const j=await r.json();if(!r.ok||!j.access_token)throw new Error('oauth');
+   await supa('rpc/save_mp_account',{method:'POST',body:JSON.stringify({p_owner:owner,p_access:j.access_token,p_refresh:j.refresh_token||'',p_mp_user:String(j.user_id||''),p_key:RPC_KEY})});
+   res.writeHead(302,{Location:'/?mp=connected'});return res.end();
+  }catch(e){res.writeHead(302,{Location:'/?mp=error'});return res.end()}
+ }
+ if(url.pathname==='/api/mercadopago/webhook'&&req.method==='POST'){try{await readBody(req)}catch(e){}return json(res,200,{ok:true})}
+ if(url.pathname==='/api/reservations/pay'&&req.method==='POST'){
+  try{const token=(req.headers.authorization||'').replace('Bearer ','');if(!token)return json(res,401,{error:'conta verificada necessária'});
+   const b=await readBody(req);const listingId=Number(b.listingId),amount=Number(b.amount);
+   if(!listingId||!(amount>0))return json(res,400,{error:'reserva inválida'});
+   const rows=await supa('listings?id=eq.'+listingId+'&select=id,title,owner_id');if(!rows.length||!rows[0].owner_id)return json(res,404,{error:'anúncio sem dono conectado'});
+   const sellerToken=await supa('rpc/get_mp_token',{method:'POST',body:JSON.stringify({p_owner:rows[0].owner_id,p_key:RPC_KEY})});
+   if(!sellerToken)return json(res,409,{error:'dono ainda não conectou o Mercado Pago'});
+   const free=new Date()<new Date(process.env.FREE_UNTIL||'2027-03-28');
+   const fee=free?0:Math.round(amount*(Number(process.env.FEE_PERCENT||5)/100)*100)/100;
+   const pref={items:[{title:'Reserva Chacrou: '+rows[0].title,quantity:1,currency_id:'BRL',unit_price:amount}],marketplace_fee:fee,external_reference:String(b.reservationId||''),back_urls:{success:'https://chacrou.com.br/?pay=success',failure:'https://chacrou.com.br/?pay=failure',pending:'https://chacrou.com.br/?pay=pending'},auto_return:'approved',notification_url:'https://chacrou.com.br/api/mercadopago/webhook'};
+   const r=await fetch('https://api.mercadopago.com/checkout/preferences',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sellerToken},body:JSON.stringify(pref)});
+   const j=await r.json();if(!r.ok||!j.init_point)return json(res,502,{error:'Mercado Pago não criou o pagamento'});
+   return json(res,200,{url:j.init_point});
+  }catch(e){return json(res,502,{error:'não foi possível iniciar o pagamento'})}
+ }
  let file=path.join(root,url.pathname==='/'?'index.html':decodeURIComponent(url.pathname));
  if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory())file=path.join(root,'index.html');
  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});
