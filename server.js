@@ -18,7 +18,9 @@ http.createServer(async(req,res)=>{
 
  if(url.pathname==='/api/listings'&&req.method==='GET'){
   if(!SUPA_KEY)return json(res,200,{listings:[],source:'none'});
-  try{const rows=await supa('listings?select=*&active=eq.true&order=created_at.desc');return json(res,200,{listings:rows,source:'supabase'})}catch(e){return json(res,502,{error:'banco indisponível'})}
+  try{const rows=await supa('listings?select=*&active=eq.true&order=created_at.desc');
+   for(const r of rows){const pend=Array.isArray(r.pending_blocks)?r.pending_blocks:[];const alive=pend.filter(x=>new Date(x.until)>new Date());if(alive.length!==pend.length){const expired=pend.filter(x=>new Date(x.until)<=new Date()).flatMap(x=>x.dates||[]);r.blocked_dates=(r.blocked_dates||[]).filter(d=>!expired.includes(d));r.pending_blocks=alive;try{await supa('listings?id=eq.'+r.id,{method:'PATCH',body:JSON.stringify({blocked_dates:r.blocked_dates,pending_blocks:alive})})}catch(e){}}}
+   return json(res,200,{listings:rows,source:'supabase'})}catch(e){return json(res,502,{error:'banco indisponível'})}
  }
  if(url.pathname==='/api/listings'&&req.method==='POST'){
   if(!SUPA_KEY)return json(res,503,{error:'banco não configurado'});
@@ -35,6 +37,7 @@ http.createServer(async(req,res)=>{
    if(!id||!dates.length)return json(res,400,{error:'anúncio e datas obrigatórios'});
    const token=(req.headers.authorization||'').replace('Bearer ','');if(!token)return json(res,401,{error:'conta verificada necessária'});
    const saved=await supa('rpc/block_listing_dates',{method:'POST',body:JSON.stringify({p_id:id,p_dates:dates,p_unblock:!!b.unblock})},token);
+   if(b.pendingUntil&&!b.unblock){try{await supa('rpc/add_pending_block',{method:'POST',body:JSON.stringify({p_id:id,p_dates:dates,p_until:b.pendingUntil})},token)}catch(e){}}
    return json(res,200,{blocked_dates:saved});
   }catch(e){return json(res,502,{error:'não foi possível atualizar o calendário'})}
  }
