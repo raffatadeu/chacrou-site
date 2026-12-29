@@ -176,3 +176,6 @@ render();loadRealListings();
 // Supabase: quando SUPABASE_ANON_KEY estiver no Render, o cliente público pode ler anúncios reais via REST.
 // Sem a chave, a primeira versão funciona com dados locais/exemplos, sem expor credencial alguma.
 if(cfg.supabaseAnonKey){fetch(cfg.supabaseUrl+'/rest/v1/listings?select=*&active=eq.true',{headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+cfg.supabaseAnonKey}}).then(r=>r.ok?r.json():[]).then(rows=>{if(rows.length){state.listings=rows;render()}}).catch(()=>{})}
+
+async function checkMp(){if(!state.user||!state.user.id)return;try{const r=await fetch('/api/mercadopago/status?owner='+encodeURIComponent(state.user.id));const d=await r.json();if(d.connected){state.mpConnected=true;const c=$('#mpConnect');if(c)c.checked=true;const b=$('#mpConnectBtn');if(b)b.textContent='✅ Mercado Pago conectado';save();render()}}catch(e){}}
+checkMp();
