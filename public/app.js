@@ -172,7 +172,7 @@ $$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para ap
 
 function fromDb(r){return{id:r.id,title:r.title,city:r.city,neighborhood:r.neighborhood||'',price:Number(r.price),weekend:Number(r.weekend||r.price),cleaning:Number(r.cleaning||0),bedrooms:r.bedrooms,capacity:r.capacity,amenities:r.amenities||[],likes:r.likes||0,loves:r.loves||0,rating:Number(r.rating||5),reviews:r.reviews||0,img:r.img||seed[0].img,desc:r.description||'',example:!!r.example,blockedDates:r.blocked_dates||[],visitSlots:r.visit_slots||[]}}
 async function loadRealListings(){try{const r=await fetch('/api/listings');if(!r.ok)return;const d=await r.json();const real=(d.listings||[]).map(fromDb);state.listings=[...real,...seed];render()}catch(e){}}
-render();loadRealListings();
+render();loadRealListings().then(()=>{const id=new URLSearchParams(location.search).get('chacara');if(id&&state.listings.some(x=>String(x.id)===id))openDetail(isNaN(id)?id:Number(id))});
 // Supabase: quando SUPABASE_ANON_KEY estiver no Render, o cliente público pode ler anúncios reais via REST.
 // Sem a chave, a primeira versão funciona com dados locais/exemplos, sem expor credencial alguma.
 if(cfg.supabaseAnonKey){fetch(cfg.supabaseUrl+'/rest/v1/listings?select=*&active=eq.true',{headers:{apikey:cfg.supabaseAnonKey,Authorization:'Bearer '+cfg.supabaseAnonKey}}).then(r=>r.ok?r.json():[]).then(rows=>{if(rows.length){state.listings=rows;render()}}).catch(()=>{})}
