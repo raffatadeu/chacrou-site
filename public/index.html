@@ -1,13 +1,13 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chacrou — alugue chácaras, viva momentos</title><meta name="description" content="Encontre e anuncie chácaras para alugar com reserva, visita agendada e contrato digital.">
-<meta property="og:title" content="Chacrou"><meta property="og:description" content="alugue chácaras, viva momentos"><meta property="og:url" content="https://chacrou.com.br">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill='%230E7A3D' d='M50 95C25 70 12 52 12 35A38 38 0 1 1 88 35C88 52 75 70 50 95Z'/%3E%3Ccircle cx='50' cy='38' r='24' fill='white'/%3E%3Cpath fill='%23FF8A1E' d='M28 43 50 24l22 19v18H28Z'/%3E%3C/svg%3E">
+<title>Chacrou — postou, reservou, relaxou!</title><meta name="description" content="Encontre e anuncie chácaras para alugar com reserva, visita agendada e contrato digital.">
+<meta property="og:title" content="Chacrou"><meta property="og:description" content="Chácaras para locação. Postou, reservou, relaxou!"><meta property="og:url" content="https://chacrou.com.br">
+<link rel="icon" href="/logo.png">
 <link rel="stylesheet" href="/styles.css"></head><body>
-<header><a class="brand" href="#"><span class="pin">⌂</span><span>Chacrou<small>alugue chácaras, viva momentos</small></span></a>
+<header><a class="brand" href="#"><img src="/logo-horizontal.png" alt="Chacrou" class="logo-wide"><small>postou, reservou, relaxou!</small></a>
 <nav><button data-view="home" class="active">Explorar</button><button data-view="favorites">Favoritos</button><button data-view="announce">Anunciar</button><button data-view="mine">Minhas reservas</button><button data-view="ads">Anuncie no Chacrou</button><button data-view="admin" id="adminTab" hidden>Admin</button></nav>
 <div class="actions"><button id="theme" aria-label="Modo noturno">🌙</button><button id="authBtn" class="primary">Entrar</button></div></header>
 <main>
-<section id="view-home" class="view active"><div class="hero"><h1>Chácaras para viver bons momentos</h1><p>Busque, favorite, agende visita e reserve com contrato digital.</p>
+<section id="view-home" class="view active"><div class="hero"><img src="/logo-horizontal.png" alt="Chacrou — chácaras para locação" class="hero-logo"><h1>Postou, reservou, relaxou!</h1><p>Busque, favorite, agende visita e reserve com contrato digital.</p>
 <div class="search"><input id="q" placeholder="Cidade, bairro ou nome da chácara"><select id="city"><option value="">Todas as cidades</option></select><select id="sort"><option value="recommended">Recomendadas</option><option value="priceAsc">Menor preço</option><option value="priceDesc">Maior preço</option><option value="rating">Melhor avaliação</option></select></div>
 <div class="chips" id="amenities"></div></div><h2>Recomendadas e anúncios</h2><div id="grid" class="grid"></div></section>
 <section id="view-favorites" class="view"><h1>Meus favoritos</h1><div id="favGrid" class="grid"></div></section>
