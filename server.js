@@ -75,6 +75,14 @@ http.createServer(async(req,res)=>{
    return json(res,200,{url:j.init_point});
   }catch(e){return json(res,502,{error:'não foi possível iniciar o pagamento'})}
  }
+ const photoMatch=url.pathname.match(/^\/api\/listings\/(\d+)\/photo$/);
+ if(photoMatch){try{const rows=await supa('listings?id=eq.'+photoMatch[1]+'&select=img');const img=rows[0]&&rows[0].img||'';const m=img.match(/^data:(image\/[a-z+]+);base64,(.+)$/);if(m){res.writeHead(200,{'Content-Type':m[1],'Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(m[2],'base64'))}res.writeHead(302,{Location:'/logo.png'});return res.end()}catch(e){res.writeHead(302,{Location:'/logo.png'});return res.end()}}
+ if((url.pathname==='/'||url.pathname==='/index.html')&&url.searchParams.get('chacara')){
+  try{const id=Number(url.searchParams.get('chacara'));const rows=id?await supa('listings?id=eq.'+id+'&select=title,city,neighborhood,price,capacity,bedrooms'):[];let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+   if(rows.length){const l=rows[0],esc=x=>String(x||'').replace(/"/g,'&quot;');const title=esc(l.title+' — '+l.city+'/'+(l.neighborhood||''));const desc=esc('R$ '+Number(l.price).toFixed(2).replace('.',',')+'/diária · '+l.capacity+' pessoas · '+l.bedrooms+' quartos. Reserve no Chacrou!');
+    html=html.replace(/<meta property="og:title"[^>]*>/,'<meta property="og:title" content="'+title+'">').replace(/<meta property="og:description"[^>]*>/,'<meta property="og:description" content="'+desc+'">').replace(/<meta property="og:url"[^>]*>/,'<meta property="og:url" content="https://chacrou.com.br/?chacara='+id+'"><meta property="og:image" content="https://chacrou.com.br/api/listings/'+id+'/photo"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">');}
+   res.writeHead(200,{'Content-Type':types['.html'],'Cache-Control':'no-store'});return res.end(html)}catch(e){}
+ }
  let file=path.join(root,url.pathname==='/'?'index.html':decodeURIComponent(url.pathname));
  if(!file.startsWith(root)||!fs.existsSync(file)||fs.statSync(file).isDirectory())file=path.join(root,'index.html');
  res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin'});
