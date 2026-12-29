@@ -11,7 +11,7 @@
 <div class="search"><input id="q" placeholder="Cidade, bairro ou nome da chácara"><select id="city"><option value="">Todas as cidades</option></select><select id="sort"><option value="recommended">Recomendadas</option><option value="priceAsc">Menor preço</option><option value="priceDesc">Maior preço</option><option value="rating">Melhor avaliação</option></select></div>
 <div class="chips" id="amenities"></div></div><h2>Recomendadas e anúncios</h2><div id="grid" class="grid"></div></section>
 <section id="view-favorites" class="view"><h1>Meus favoritos</h1><div id="favGrid" class="grid"></div></section>
-<section id="view-announce" class="view"><h1>Anunciar minha chácara</h1><p class="notice">Para anunciar é preciso conta verificada e Mercado Pago conectado. Nesta primeira versão pública, a conexão e os pagamentos estão <b>simulados</b> até a integração oficial.</p>
+<section id="view-announce" class="view"><h1>Anunciar minha chácara</h1><p class="notice">Para anunciar é preciso conta verificada e Mercado Pago conectado pelo botão verde abaixo.</p>
 <form id="announceForm" class="form"><label>Nome da chácara<input name="title" required></label><label>Cidade<input name="city" required></label><label>Bairro<input name="neighborhood"></label>
 <label>Diária (R$)<input name="price" type="number" min="1" required></label><label>Diária fim de semana (R$)<input name="weekend" type="number" min="1"></label><label>Limpeza (R$)<input name="cleaning" type="number" min="0" value="0"></label>
 <label>Quartos<input name="bedrooms" type="number" min="1" value="2"></label><label>Capacidade<input name="capacity" type="number" min="1" value="10"></label>
@@ -20,7 +20,7 @@
 <label class="wide">Fotos (até 8)<input id="photos" type="file" accept="image/*" multiple></label><div id="photoPreview" class="previews wide"></div>
 <div class="wide"><b>Datas disponíveis / bloqueadas</b><p class="muted" style="margin:4px 0">Toque num dia para bloquear ou liberar. <span class="legend"><i class="sw avail"></i> disponível</span> <span class="legend"><i class="sw blocked"></i> bloqueado / indisponível</span></p><div id="announceCalendar"></div><p id="blockedSummary" class="muted">Nenhuma data bloqueada.</p></div>
 <div class="wide"><b>Horários de visita</b><div class="row" style="margin-top:8px"><select id="visitWeekday" style="flex:1"><option value="0">Domingo</option><option value="1">Segunda</option><option value="2">Terça</option><option value="3">Quarta</option><option value="4">Quinta</option><option value="5">Sexta</option><option value="6" selected>Sábado</option></select><input type="time" id="visitSlotTime" value="10:00" style="flex:1"><label class="check"><input type="checkbox" id="visitRecurring" checked> Recorrente (toda semana)</label><button type="button" id="addVisitSlot">Adicionar horário</button></div><div id="visitSlots" class="row" style="margin-top:10px"></div></div>
-<label class="check wide"><input type="checkbox" id="mpConnect"> Conectar Mercado Pago (simulado nesta versão) — liberação no dia seguinte ao fim da locação</label>
+<label class="check wide"><input type="checkbox" id="mpConnect"> Mercado Pago conectado para receber as reservas</label>
 <button class="primary wide">Publicar anúncio</button></form><section class="wide card body" id="mpWallet" style="margin-top:18px"><h2 style="margin-top:0">💳 Minha conta Mercado Pago</h2>
 <p class="muted">Quem anuncia recebe pelo Mercado Pago conectado à plataforma. O valor da reserva fica <b>bloqueado aguardando o uso</b> e só é <b>liberado no dia seguinte ao fim da locação</b>. Depois de liberado, você transfere para o seu Pix pessoal quando quiser.</p>
 <p><button type="button" id="mpHowBtn">👉 Como criar e gerenciar minha conta Mercado Pago</button> <button type="button" class="primary" id="mpConnectBtn">Conectar minha conta Mercado Pago</button></p>
@@ -31,13 +31,13 @@
 <li>Autorize o Chacrou a receber as reservas na sua conta. Você não passa sua senha para o Chacrou.</li>
 <li>Pronto: cada reserva paga aparece aqui em <b>Bloqueado</b> até o fim da locação e depois passa para <b>Liberado</b>.</li>
 <li>Para sacar, cadastre sua chave Pix abaixo e toque em <b>Transferir para meu Pix</b>. Também dá para acompanhar tudo no app do Mercado Pago, em <b>Atividade</b> e <b>Saldo</b>.</li></ol>
-<p style="margin:0">Nesta primeira versão a conexão e os valores são <b>simulados</b>; a ligação oficial com o Mercado Pago entra na integração, sem mudar esta tela.</p></div>
+<p style="margin:0">A conexão é oficial: você autoriza na tela do Mercado Pago e volta já conectado.</p></div>
 <div class="cards" style="margin-top:14px">
 <article><h3 id="mpBlocked">R$ 0,00</h3><p>🔒 Bloqueado<br><span class="muted">aguardando o uso da reserva</span></p></article>
 <article><h3 id="mpReleased">R$ 0,00</h3><p>✅ Liberado<br><span class="muted">disponível para transferir</span></p></article>
 <article><h3 id="mpTransferred">R$ 0,00</h3><p>🏦 Já transferido<br><span class="muted">para o seu Pix pessoal</span></p></article></div>
 <div class="row" style="margin-top:14px"><input id="pixKey" placeholder="Sua chave Pix (CPF, celular, e-mail ou aleatória)" style="flex:2"><button type="button" class="primary" id="pixTransferBtn">Transferir saldo liberado para meu Pix</button></div>
-<p id="mpStatus" class="muted">Conta Mercado Pago ainda não conectada nesta versão simulada.</p></section>
+<p id="mpStatus" class="muted">Conta Mercado Pago ainda não conectada.</p></section>
 </section>
 <section id="view-mine" class="view"><h1>Minhas reservas e visitas</h1><div id="mineList"></div></section>
 <section id="view-ads" class="view"><h1>Anuncie no Chacrou</h1><p>Empresas da região podem aparecer como <b>Patrocinado</b> na busca. Pagamento e aprovação do Admin estão simulados nesta versão.</p>
@@ -46,5 +46,5 @@
 <section id="view-admin" class="view"><h1>Admin — só Rafael</h1><div id="adminStats" class="cards"></div><p class="notice">Taxa, período grátis, anúncios, impulsionamentos e receitas serão administrados aqui. Valores reais entram com Mercado Pago oficial.</p></section>
 </main>
 <dialog id="detail"></dialog><dialog id="auth"></dialog><div id="toast"></div>
-<footer>Chacrou © 2026 · chacrou.com.br · Pagamentos simulados nesta primeira versão</footer>
+<footer>Chacrou © 2026 · chacrou.com.br · postou, reservou, relaxou!</footer>
 <script src="/config.js"></script><script src="/app.js"></script></body></html>

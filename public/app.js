@@ -41,7 +41,7 @@ function card(l,i){const fav=state.favs.includes(l.id),like=state.likes.includes
  <button class="primary" onclick="openDetail(${l.id})">Ver e reservar</button></div></article>`}
 function render(){const list=filtered();$('#grid').innerHTML=list.map(card).join('')||'<p>Nenhuma chácara encontrada.</p>';
  const favs=state.listings.filter(l=>state.favs.includes(l.id));$('#favGrid').innerHTML=favs.map(card).join('')||'<p>Você ainda não favoritou nenhuma chácara.</p>';
- $('#mineList').innerHTML=state.reservations.map(r=>`<article class="card body"><h3>${r.title}</h3><p>${r.checkin} a ${r.checkout} · Total ${money(r.total)} · Sinal ${money(r.deposit)}</p><p class="muted">Contrato assinado digitalmente · pagamento simulado · liberação ao dono no dia seguinte ao fim da locação.</p><button onclick="cancelRes('${r.id}')">Cancelar reserva</button> <button onclick="reviewRes('${r.id}')">Avaliar</button></article>`).join('')||'<p>Nenhuma reserva ou visita ainda.</p>';
+ $('#mineList').innerHTML=state.reservations.map(r=>`<article class="card body"><h3>${r.title}</h3><p>${r.checkin} a ${r.checkout} · Total ${money(r.total)} · Pago ${money(r.deposit)}</p><p class="muted">Contrato assinado digitalmente · pagamento pelo Mercado Pago · cancelamento a menos de 72h tem taxa de 20%.</p><button onclick="cancelRes('${r.id}')">Cancelar reserva</button> <button onclick="reviewRes('${r.id}')">Avaliar</button></article>`).join('')||'<p>Nenhuma reserva ou visita ainda.</p>';
  $('#authBtn').textContent=state.user?state.user.name.split(' ')[0]:'Entrar';
  const isAdmin=state.user&&cfg.adminEmail&&state.user.email.toLowerCase()===cfg.adminEmail.toLowerCase();$('#adminTab').hidden=!isAdmin;
  if(isAdmin)$('#adminStats').innerHTML=`<article><h3>${state.listings.length}</h3><p>anúncios</p></article><article><h3>${state.reservations.length}</h3><p>reservas</p></article><article><h3>${cfg.feePercent||5}%</h3><p>taxa após período grátis</p></article><article><h3>${cfg.freeUntil||'2027-03-28'}</h3><p>grátis até</p></article>`;
@@ -67,7 +67,7 @@ window.openDetail=id=>{const l=state.listings.find(x=>x.id===id),d=$('#detail'),
  <h3>Compartilhar</h3><p class="row share"><a target="_blank" href="https://wa.me/?text=${txt}">WhatsApp</a><a target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a><button onclick="navigator.clipboard.writeText(decodeURIComponent('${txt}'));toast('Texto copiado para grupo/Status')">Copiar para grupo ou Status</button></p>
  <h3>Dias disponíveis para locação</h3><p class="muted">Toque no dia de entrada e depois no dia de saída. Dias em cinza estão indisponíveis.</p><div id="reserveCalendar"></div><p id="reserveChosen" class="muted">Escolha entrada e saída no calendário.</p>
  <h3>Agendar visita</h3><p class="muted">Dias em branco estão disponíveis; dias em cinza estão indisponíveis e não dá para selecionar.${(l.visitSlots&&l.visitSlots.length)?'<br>Horários do dono: '+l.visitSlots.map(s=>WEEKDAYS[s.weekday]+' às '+s.time+(s.recurring?' (recorrente, toda semana)':'')).join(' · '):''}</p><div id="visitCalendar"></div><p id="visitChosen" class="muted">Escolha o dia da visita no calendário.</p><div class="row"><input type="time" id="visitTime" value="10:00"><button onclick="bookVisit(${id})">Agendar visita</button></div>
- <p class="notice">Você paga metade agora pelo Mercado Pago, assina o contrato no ato e o valor fica retido até o dia seguinte ao fim da locação. Cancelamento com menos de 72h perde metade do sinal.</p>
+ <p class="notice">Você paga o valor total antecipadamente pelo Mercado Pago e assina o contrato no ato. Cancelamento com mais de 72h de antecedência: reembolso total. Cancelamento a menos de 72h do check-in: taxa de cancelamento de 20% do valor total, com reembolso de 80%.</p>
  <h3>Contrato de locação</h3><p class="muted">Preencha com os dados do seu login. Todos os campos são obrigatórios para assinar.</p>
  <div class="form"><label>Nome completo *<input id="ctName" required placeholder="Nome completo" value="${state.user?state.user.name:''}"></label>
  <label>E-mail do login *<input id="ctEmail" type="email" required value="${state.user?state.user.email:''}"></label>
@@ -80,7 +80,7 @@ window.openDetail=id=>{const l=state.listings.find(x=>x.id===id),d=$('#detail'),
  <label>Bairro *<input id="ctDistrict" required value="${state.user?(state.user.district||''):''}"></label>
  <label>Cidade *<input id="ctCity" required value="${state.user?(state.user.city||''):''}"></label>
  <label>Estado (UF) *<input id="ctState" required maxlength="2" value="${state.user?(state.user.state||''):''}"></label></div>
- <label>Assinatura (digite seu nome completo) *<input id="signName" placeholder="Nome completo"></label><p><button class="primary" onclick="reserve(${id})">Assinar contrato e pagar metade</button></p>
+ <label>Assinatura (digite seu nome completo) *<input id="signName" placeholder="Nome completo"></label><p><button class="primary" onclick="reserve(${id})">Assinar contrato e pagar o total</button></p>
  <h3>Avaliações</h3>${revs.map(r=>`<p>${'⭐'.repeat(r.stars)} ${r.text}</p>`).join('')||'<p>Ainda sem avaliações publicadas.</p>'}`;d.showModal();
  window._visitDate='';window._checkin='';window._checkout='';
  mountCalendar($('#visitCalendar'),{blocked:()=>l.blockedDates||[],selected:()=>window._visitDate,onPick:s=>{window._visitDate=s;$('#visitChosen').textContent='Visita em '+fmtDate(s)+' ('+WEEKDAYS[new Date(s+'T12:00').getDay()]+')';const slot=(l.visitSlots||[]).find(x=>x.weekday===new Date(s+'T12:00').getDay());if(slot)$('#visitTime').value=slot.time}});
@@ -96,25 +96,43 @@ window.reserve=id=>{if(!state.user||!state.user.accessToken)return openAuth();co
  if(!ct.street||!ct.number||!ct.district||!ct.city||ct.state.length!==2)return toast('Preencha o endereço completo: rua, número, bairro, cidade e estado');
  if($('#signName').value.trim().toLowerCase()!==ct.name.toLowerCase())return toast('Assine digitando o mesmo nome completo do contrato');
  Object.assign(state.user,ct);
- const total=nights*l.price+l.cleaning;const days=[];for(let d=new Date(a);d<b;d.setDate(d.getDate()+1))days.push(d.toISOString().slice(0,10));l.blockedDates=[...new Set([...(l.blockedDates||[]),...days])].sort();fetch('/api/listings/block',{method:'POST',headers:apiHeaders(),body:JSON.stringify({id,dates:days})}).catch(()=>{});state.reservations.push({id:'r'+Date.now(),listingId:id,title:l.title,checkin:window._checkin,checkout:window._checkout,total,deposit:total/2,contract:ct});$('#detail').close();render();toast('Reserva criada: sinal de '+money(total/2));
- if(!l.example){fetch('/api/reservations/pay',{method:'POST',headers:apiHeaders(),body:JSON.stringify({listingId:id,amount:total/2,reservationId:Date.now()})}).then(r=>r.json()).then(d=>{if(d.url)location.href=d.url;else toast(d.error||'Pagamento não iniciado')}).catch(()=>toast('Pagamento não iniciado'))}};
-window.cancelRes=id=>{const r=state.reservations.find(x=>x.id===id);if(!r)return;const h=(new Date(r.checkin)-Date.now())/36e5;toast(h<72?'Cancelamento a menos de 72h: metade do sinal retida (simulado)':'Reserva cancelada sem multa (simulado)');const days=[];for(let d=new Date(r.checkin);d<new Date(r.checkout);d.setDate(d.getDate()+1))days.push(d.toISOString().slice(0,10));const l=state.listings.find(x=>x.id===r.listingId);if(l)l.blockedDates=(l.blockedDates||[]).filter(x=>!days.includes(x));fetch('/api/listings/block',{method:'POST',headers:apiHeaders(),body:JSON.stringify({id:r.listingId,dates:days,unblock:true})}).catch(()=>{});state.reservations=state.reservations.filter(x=>x.id!==id);render()};
+ const total=nights*l.price+l.cleaning;const days=[];for(let d=new Date(a);d<b;d.setDate(d.getDate()+1))days.push(d.toISOString().slice(0,10));l.blockedDates=[...new Set([...(l.blockedDates||[]),...days])].sort();fetch('/api/listings/block',{method:'POST',headers:apiHeaders(),body:JSON.stringify({id,dates:days})}).catch(()=>{});state.reservations.push({id:'r'+Date.now(),listingId:id,title:l.title,checkin:window._checkin,checkout:window._checkout,total,deposit:total,contract:ct});$('#detail').close();render();toast('Reserva criada: total de '+money(total));
+ if(!l.example){fetch('/api/reservations/pay',{method:'POST',headers:apiHeaders(),body:JSON.stringify({listingId:id,amount:total,reservationId:Date.now()})}).then(r=>r.json()).then(d=>{if(d.url)location.href=d.url;else toast(d.error||'Pagamento não iniciado')}).catch(()=>toast('Pagamento não iniciado'))}};
+window.cancelRes=id=>{const r=state.reservations.find(x=>x.id===id);if(!r)return;const h=(new Date(r.checkin)-Date.now())/36e5;toast(h<72?'Cancelamento a menos de 72h: taxa de 20% ('+money(r.total*0.2)+'), reembolso de '+money(r.total*0.8):'Reserva cancelada com reembolso total de '+money(r.total));const days=[];for(let d=new Date(r.checkin);d<new Date(r.checkout);d.setDate(d.getDate()+1))days.push(d.toISOString().slice(0,10));const l=state.listings.find(x=>x.id===r.listingId);if(l)l.blockedDates=(l.blockedDates||[]).filter(x=>!days.includes(x));fetch('/api/listings/block',{method:'POST',headers:apiHeaders(),body:JSON.stringify({id:r.listingId,dates:days,unblock:true})}).catch(()=>{});state.reservations=state.reservations.filter(x=>x.id!==id);render()};
 window.reviewRes=id=>{const r=state.reservations.find(x=>x.id===id);const stars=Number(prompt('Quantas estrelas? 1 a 5','5')),text=prompt('Seu comentário:');if(!text)return;
  state.reviews.push({listingId:r.listingId,stars:Math.min(5,Math.max(1,stars||5)),text,approved:false,createdAt:Date.now()});render();toast('Avaliação enviada: aguarda OK do dono ou publica em 15 dias')};
 const authHeaders=()=>({'Content-Type':'application/json',apikey:cfg.supabaseAnonKey||''});
 const userToken=()=>state.user&&state.user.accessToken;
 const apiHeaders=()=>({'Content-Type':'application/json',...(userToken()?{Authorization:'Bearer '+userToken()}:{})});
 async function authFetch(path,opts={}){const r=await fetch((cfg.supabaseUrl||'')+'/auth/v1/'+path,{...opts,headers:{...authHeaders(),...(opts.headers||{})}});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.msg||j.message||j.error_description||'Não foi possível concluir');return j}
-function openAuth(){const d=$('#auth');d.innerHTML=`<button onclick="this.closest('dialog').close()">Fechar ✕</button><h2>Entrar no Chacrou</h2>
+function openAuth(mode='login'){const d=$('#auth');
+ const tabs=`<div class="row" style="margin:12px 0"><button class="${mode==='login'?'primary':''}" onclick="openAuth('login')">Entrar</button><button class="${mode==='signup'?'primary':''}" onclick="openAuth('signup')">Criar conta</button></div>`;
+ if(mode==='login'){d.innerHTML=`<button onclick="this.closest('dialog').close()">Fechar ✕</button><h2>Entrar no Chacrou</h2>${tabs}
+ <form id="loginForm" class="form" style="grid-template-columns:1fr"><label>E-mail<input name="email" type="email" required autocomplete="username"></label>
+ <label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
+ <label class="check"><input type="checkbox" name="keep" checked> Manter logado neste aparelho</label>
+ <button class="primary">Entrar</button></form>
+ <p class="muted">Ainda não tem conta? <a href="#" onclick="openAuth('signup');return false">Criar conta</a></p><div id="codeArea"></div>`;d.showModal();
+ $('#loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
+  try{const j=await authFetch('token?grant_type=password',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});
+   const meta=(j.user&&j.user.user_metadata)||{};
+   state.user={name:meta.name||'Usuário',email:f.get('email'),phone:meta.phone||'',id:j.user&&j.user.id,accessToken:j.access_token,refreshToken:j.refresh_token,verified:true,keep:!!f.get('keep')};
+   if(!state.user.keep)sessionStorage.setItem('chacrouSessionOnly','1');else sessionStorage.removeItem('chacrouSessionOnly');
+   d.close();render();toast('Bem-vindo de volta ao Chacrou!')}
+  catch(err){toast('E-mail ou senha incorretos. Se ainda não tem conta, toque em Criar conta.')}};return}
+ d.innerHTML=`<button onclick="this.closest('dialog').close()">Fechar ✕</button><h2>Criar conta no Chacrou</h2>${tabs}
  <p class="muted">Cadastro com link de verificação enviado para o seu e-mail. Sem clicar no link e criar sua senha forte, a conta não anuncia, não agenda visita e não reserva.</p>
  <form id="authForm" class="form" style="grid-template-columns:1fr"><label>Nome<input name="name" required></label><label>E-mail<input name="email" type="email" required></label>
- <label>WhatsApp<input name="phone" placeholder="(19) 99999-9999"></label><button class="primary">Receber link de verificação no e-mail</button></form><div id="codeArea"></div>`;d.showModal();
+ <label>WhatsApp<input name="phone" placeholder="(19) 99999-9999"></label><button class="primary">Receber link de verificação no e-mail</button></form>
+ <p class="muted">Já tem conta? <a href="#" onclick="openAuth('login');return false">Entrar com e-mail e senha</a></p><div id="codeArea"></div>`;d.showModal();
  $('#authForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
   window._pending={name:f.get('name'),email:f.get('email'),phone:f.get('phone')};
   localStorage.setItem('chacrouPending',JSON.stringify(window._pending));
   try{await authFetch('otp',{method:'POST',body:JSON.stringify({email:window._pending.email,create_user:true,email_redirect_to:'https://chacrou.com.br',data:{name:window._pending.name,phone:window._pending.phone}})});
   $('#codeArea').innerHTML=`<p class="notice">Enviamos um link de verificação para <b>${window._pending.email}</b>. Abra o e-mail e clique no link para voltar ao Chacrou e criar sua senha forte. Confira também o spam.</p>`;toast('Link enviado para o seu e-mail')}
   catch(err){toast('Não foi possível enviar o link: '+err.message)}}}
+window.openAuth=openAuth;
+if(sessionStorage.getItem('chacrouSessionOnly')&&state.user&&state.user.keep===false){state.user=null}
 window.setPassword=async()=>{const p=$('#newPassword').value;
  if(!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/.test(p))return toast('Senha fraca: use letra, número e especial');
  try{await authFetch('user',{method:'PUT',headers:{Authorization:'Bearer '+state.user.accessToken},body:JSON.stringify({password:p,data:{name:state.user.name,phone:state.user.phone}})});
@@ -139,7 +157,7 @@ window.removeSlot=i=>{announceSlots.splice(i,1);drawSlots()};
 $('#addVisitSlot').onclick=()=>{const s={weekday:Number($('#visitWeekday').value),time:$('#visitSlotTime').value,recurring:$('#visitRecurring').checked};if(!s.time)return toast('Escolha o horário');if(announceSlots.some(x=>x.weekday===s.weekday&&x.time===s.time))return toast('Esse horário já foi adicionado');announceSlots.push(s);drawSlots();toast('Horário de visita adicionado'+(s.recurring?' como recorrente':''))};
 drawSlots();
 mountCalendar($('#announceCalendar'),{toggle:true,blocked:()=>announceBlocked,selected:()=>'',onPick:s=>{announceBlocked=announceBlocked.includes(s)?announceBlocked.filter(x=>x!==s):[...announceBlocked,s].sort();$('#blockedSummary').textContent=announceBlocked.length?'Datas bloqueadas: '+announceBlocked.map(fmtDate).join(', '):'Nenhuma data bloqueada.'}});
-$('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user||!state.user.accessToken)return openAuth();if(!$('#mpConnect').checked)return toast('Conecte o Mercado Pago (simulado) para anunciar');
+$('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user||!state.user.accessToken)return openAuth();if(!$('#mpConnect').checked)return toast('Conecte o Mercado Pago pelo botão verde para anunciar');
  const f=new FormData(e.target),file=$('#photos').files[0];const add=async img=>{const draft={title:f.get('title'),city:f.get('city'),neighborhood:f.get('neighborhood'),price:+f.get('price'),weekend:+f.get('weekend')||+f.get('price'),cleaning:+f.get('cleaning')||0,bedrooms:+f.get('bedrooms'),capacity:+f.get('capacity'),amenities:f.get('amenities').split(',').map(s=>s.trim()).filter(Boolean),img:img||seed[0].img,description:f.get('description'),blockedDates:[...announceBlocked],visitSlots:[...announceSlots]};
   try{const r=await fetch('/api/listings',{method:'POST',headers:apiHeaders(),body:JSON.stringify(draft)});const d=await r.json();if(!r.ok)throw new Error(d.error||'erro');state.listings.unshift(fromDb(d.listing));render();toast('Anúncio publicado e salvo no banco: já aparece para todos')}
   catch(err){state.listings.unshift({id:Date.now(),...draft,desc:draft.description,likes:0,loves:0,rating:5,reviews:0});render();toast('Anúncio salvo só neste aparelho: banco indisponível agora')}
