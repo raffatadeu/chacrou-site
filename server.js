@@ -53,6 +53,9 @@ http.createServer(async(req,res)=>{
    res.writeHead(302,{Location:'/?mp=connected'});return res.end();
   }catch(e){res.writeHead(302,{Location:'/?mp=error'});return res.end()}
  }
+ if(url.pathname==='/api/mercadopago/status'){
+  try{const owner=url.searchParams.get('owner')||'';const t=owner?await supa('rpc/get_mp_token',{method:'POST',body:JSON.stringify({p_owner:owner,p_key:RPC_KEY})}):null;return json(res,200,{connected:!!t})}catch(e){return json(res,200,{connected:false})}
+ }
  if(url.pathname==='/api/mercadopago/webhook'&&req.method==='POST'){try{await readBody(req)}catch(e){}return json(res,200,{ok:true})}
  if(url.pathname==='/api/reservations/pay'&&req.method==='POST'){
   try{const token=(req.headers.authorization||'').replace('Bearer ','');if(!token)return json(res,401,{error:'conta verificada necessária'});
