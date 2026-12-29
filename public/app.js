@@ -52,7 +52,7 @@ function mpBalances(){const today=iso(new Date());let blocked=0,released=0;
  released=Math.max(0,released-(state.transferred||0));return{blocked,released,transferred:state.transferred||0}}
 function drawWallet(){const b=mpBalances();const set=(id,v)=>{const e=$(id);if(e)e.textContent=money(v)};
  set('#mpBlocked',b.blocked);set('#mpReleased',b.released);set('#mpTransferred',b.transferred);
- const st=$('#mpStatus');if(st)st.textContent=state.mpConnected?'Conta Mercado Pago conectada (simulado nesta versão). Saldo bloqueado libera no dia seguinte ao fim de cada locação.':'Conta Mercado Pago ainda não conectada nesta versão simulada.';
+ const st=$('#mpStatus');if(st)st.textContent=state.mpConnected?'Conta Mercado Pago conectada. O recebimento segue o prazo configurado na sua conta do Mercado Pago.':'Conta Mercado Pago ainda não conectada. Toque no botão verde e autorize na tela oficial.';
  const pk=$('#pixKey');if(pk&&state.pixKey&&!pk.value)pk.value=state.pixKey}
 window.toggleFav=id=>{state.favs=state.favs.includes(id)?state.favs.filter(x=>x!==id):[...state.favs,id];render();toast('Favoritos atualizados')};
 window.react=(id,k)=>{const l=state.listings.find(x=>x.id===id),arr=state[k];if(arr.includes(id)){state[k]=arr.filter(x=>x!==id);l[k]--}else{state[k].push(id);l[k]++}render()};
@@ -67,7 +67,7 @@ window.openDetail=id=>{const l=state.listings.find(x=>x.id===id),d=$('#detail'),
  <h3>Compartilhar</h3><p class="row share"><a target="_blank" href="https://wa.me/?text=${txt}">WhatsApp</a><a target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=${url}">Facebook</a><button onclick="navigator.clipboard.writeText(decodeURIComponent('${txt}'));toast('Texto copiado para grupo/Status')">Copiar para grupo ou Status</button></p>
  <h3>Dias disponíveis para locação</h3><p class="muted">Toque no dia de entrada e depois no dia de saída. Dias em cinza estão indisponíveis.</p><div id="reserveCalendar"></div><p id="reserveChosen" class="muted">Escolha entrada e saída no calendário.</p>
  <h3>Agendar visita</h3><p class="muted">Dias em branco estão disponíveis; dias em cinza estão indisponíveis e não dá para selecionar.${(l.visitSlots&&l.visitSlots.length)?'<br>Horários do dono: '+l.visitSlots.map(s=>WEEKDAYS[s.weekday]+' às '+s.time+(s.recurring?' (recorrente, toda semana)':'')).join(' · '):''}</p><div id="visitCalendar"></div><p id="visitChosen" class="muted">Escolha o dia da visita no calendário.</p><div class="row"><input type="time" id="visitTime" value="10:00"><button onclick="bookVisit(${id})">Agendar visita</button></div>
- <p class="notice">Você paga metade agora (simulado), assina o contrato no ato e o valor fica retido até o dia seguinte ao fim da locação. Cancelamento com menos de 72h perde metade do sinal.</p>
+ <p class="notice">Você paga metade agora pelo Mercado Pago, assina o contrato no ato e o valor fica retido até o dia seguinte ao fim da locação. Cancelamento com menos de 72h perde metade do sinal.</p>
  <h3>Contrato de locação</h3><p class="muted">Preencha com os dados do seu login. Todos os campos são obrigatórios para assinar.</p>
  <div class="form"><label>Nome completo *<input id="ctName" required placeholder="Nome completo" value="${state.user?state.user.name:''}"></label>
  <label>E-mail do login *<input id="ctEmail" type="email" required value="${state.user?state.user.email:''}"></label>
@@ -80,7 +80,7 @@ window.openDetail=id=>{const l=state.listings.find(x=>x.id===id),d=$('#detail'),
  <label>Bairro *<input id="ctDistrict" required value="${state.user?(state.user.district||''):''}"></label>
  <label>Cidade *<input id="ctCity" required value="${state.user?(state.user.city||''):''}"></label>
  <label>Estado (UF) *<input id="ctState" required maxlength="2" value="${state.user?(state.user.state||''):''}"></label></div>
- <label>Assinatura (digite seu nome completo) *<input id="signName" placeholder="Nome completo"></label><p><button class="primary" onclick="reserve(${id})">Assinar contrato e pagar metade (simulado)</button></p>
+ <label>Assinatura (digite seu nome completo) *<input id="signName" placeholder="Nome completo"></label><p><button class="primary" onclick="reserve(${id})">Assinar contrato e pagar metade</button></p>
  <h3>Avaliações</h3>${revs.map(r=>`<p>${'⭐'.repeat(r.stars)} ${r.text}</p>`).join('')||'<p>Ainda sem avaliações publicadas.</p>'}`;d.showModal();
  window._visitDate='';window._checkin='';window._checkout='';
  mountCalendar($('#visitCalendar'),{blocked:()=>l.blockedDates||[],selected:()=>window._visitDate,onPick:s=>{window._visitDate=s;$('#visitChosen').textContent='Visita em '+fmtDate(s)+' ('+WEEKDAYS[new Date(s+'T12:00').getDay()]+')';const slot=(l.visitSlots||[]).find(x=>x.weekday===new Date(s+'T12:00').getDay());if(slot)$('#visitTime').value=slot.time}});
@@ -96,7 +96,8 @@ window.reserve=id=>{if(!state.user||!state.user.accessToken)return openAuth();co
  if(!ct.street||!ct.number||!ct.district||!ct.city||ct.state.length!==2)return toast('Preencha o endereço completo: rua, número, bairro, cidade e estado');
  if($('#signName').value.trim().toLowerCase()!==ct.name.toLowerCase())return toast('Assine digitando o mesmo nome completo do contrato');
  Object.assign(state.user,ct);
- const total=nights*l.price+l.cleaning;const days=[];for(let d=new Date(a);d<b;d.setDate(d.getDate()+1))days.push(d.toISOString().slice(0,10));l.blockedDates=[...new Set([...(l.blockedDates||[]),...days])].sort();fetch('/api/listings/block',{method:'POST',headers:apiHeaders(),body:JSON.stringify({id,dates:days})}).catch(()=>{});state.reservations.push({id:'r'+Date.now(),listingId:id,title:l.title,checkin:window._checkin,checkout:window._checkout,total,deposit:total/2,contract:ct});$('#detail').close();render();toast('Reserva criada: sinal de '+money(total/2)+' (simulado)')};
+ const total=nights*l.price+l.cleaning;const days=[];for(let d=new Date(a);d<b;d.setDate(d.getDate()+1))days.push(d.toISOString().slice(0,10));l.blockedDates=[...new Set([...(l.blockedDates||[]),...days])].sort();fetch('/api/listings/block',{method:'POST',headers:apiHeaders(),body:JSON.stringify({id,dates:days})}).catch(()=>{});state.reservations.push({id:'r'+Date.now(),listingId:id,title:l.title,checkin:window._checkin,checkout:window._checkout,total,deposit:total/2,contract:ct});$('#detail').close();render();toast('Reserva criada: sinal de '+money(total/2));
+ if(!l.example){fetch('/api/reservations/pay',{method:'POST',headers:apiHeaders(),body:JSON.stringify({listingId:id,amount:total/2,reservationId:Date.now()})}).then(r=>r.json()).then(d=>{if(d.url)location.href=d.url;else toast(d.error||'Pagamento não iniciado')}).catch(()=>toast('Pagamento não iniciado'))}};
 window.cancelRes=id=>{const r=state.reservations.find(x=>x.id===id);if(!r)return;const h=(new Date(r.checkin)-Date.now())/36e5;toast(h<72?'Cancelamento a menos de 72h: metade do sinal retida (simulado)':'Reserva cancelada sem multa (simulado)');const days=[];for(let d=new Date(r.checkin);d<new Date(r.checkout);d.setDate(d.getDate()+1))days.push(d.toISOString().slice(0,10));const l=state.listings.find(x=>x.id===r.listingId);if(l)l.blockedDates=(l.blockedDates||[]).filter(x=>!days.includes(x));fetch('/api/listings/block',{method:'POST',headers:apiHeaders(),body:JSON.stringify({id:r.listingId,dates:days,unblock:true})}).catch(()=>{});state.reservations=state.reservations.filter(x=>x.id!==id);render()};
 window.reviewRes=id=>{const r=state.reservations.find(x=>x.id===id);const stars=Number(prompt('Quantas estrelas? 1 a 5','5')),text=prompt('Seu comentário:');if(!text)return;
  state.reviews.push({listingId:r.listingId,stars:Math.min(5,Math.max(1,stars||5)),text,approved:false,createdAt:Date.now()});render();toast('Avaliação enviada: aguarda OK do dono ou publica em 15 dias')};
@@ -146,7 +147,8 @@ $('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user||!state.user.a
  if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add()};
 
 $('#mpHowBtn').onclick=()=>{const h=$('#mpHow');h.hidden=!h.hidden};
-$('#mpConnectBtn').onclick=()=>{state.mpConnected=true;const c=$('#mpConnect');if(c)c.checked=true;render();toast('Mercado Pago conectado (simulado nesta versão)')};
+$('#mpConnectBtn').onclick=()=>{if(!state.user||!state.user.accessToken)return openAuth();location.href='/api/mercadopago/connect?owner='+encodeURIComponent(state.user.id||'')};
+(function(){const q=new URLSearchParams(location.search);if(q.get('mp')==='connected'){state.mpConnected=true;const c=$('#mpConnect');if(c)c.checked=true;save();setTimeout(()=>toast('Mercado Pago conectado de verdade ✅'),400)}if(q.get('mp')==='error')setTimeout(()=>toast('Não foi possível conectar o Mercado Pago, tente de novo'),400);if(q.get('pay')==='success')setTimeout(()=>toast('Pagamento aprovado ✅'),400)})();
 $('#pixTransferBtn').onclick=()=>{const key=$('#pixKey').value.trim();if(!state.mpConnected)return toast('Conecte sua conta Mercado Pago primeiro');if(!key)return toast('Digite sua chave Pix');const b=mpBalances();if(b.released<=0)return toast('Ainda não há saldo liberado para transferir');state.pixKey=key;state.transferred=(state.transferred||0)+b.released;render();toast('Transferência de '+money(b.released)+' para seu Pix registrada (simulado)')};
 $$('.buySim').forEach(b=>b.onclick=()=>toast('Compra simulada registrada para aprovação do Admin'));
 
