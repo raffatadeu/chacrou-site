@@ -76,6 +76,14 @@ const MP_ID=process.env.MP_CLIENT_ID||'',MP_SECRET=process.env.MP_CLIENT_SECRET|
    return json(res,200,{url:j.init_point});
   }catch(e){return json(res,502,{error:'não foi possível iniciar o pagamento'})}
  }
+ if(url.pathname==='/api/listings/update'&&req.method==='POST'){
+  try{const token=(req.headers.authorization||'').replace('Bearer ','');if(!token)return json(res,401,{error:'conta necessária'});const b=await readBody(req);const id=Number(b.id);if(!id)return json(res,400,{error:'anúncio inválido'});
+   if(b.delete){await supa('listings?id=eq.'+id,{method:'DELETE'},token);return json(res,200,{ok:true})}
+   const row={title:clean(b.title,120),city:clean(b.city,80),neighborhood:clean(b.neighborhood,80),price:Number(b.price),weekend:Number(b.weekend)||Number(b.price),cleaning:Number(b.cleaning)||0,bedrooms:Math.min(20,Math.max(1,Number(b.bedrooms)||2)),capacity:Math.min(500,Math.max(1,Number(b.capacity)||10)),description:clean(b.description,2000)};
+   if(!row.title||!row.city||!(row.price>0))return json(res,400,{error:'nome, cidade e diária são obrigatórios'});
+   const saved=await supa('listings?id=eq.'+id,{method:'PATCH',body:JSON.stringify(row)},token);return json(res,200,{listing:saved[0]});
+  }catch(e){return json(res,502,{error:'não foi possível salvar'})}
+ }
  const photoMatch=url.pathname.match(/^\/api\/listings\/(\d+)\/photo$/);
  if(photoMatch){try{const rows=await supa('listings?id=eq.'+photoMatch[1]+'&select=img');const img=rows[0]&&rows[0].img||'';const m=img.match(/^data:(image\/[a-z+]+);base64,(.+)$/);if(m){res.writeHead(200,{'Content-Type':m[1],'Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(m[2],'base64'))}res.writeHead(302,{Location:'/logo.png'});return res.end()}catch(e){res.writeHead(302,{Location:'/logo.png'});return res.end()}}
  if((url.pathname==='/'||url.pathname==='/index.html')&&url.searchParams.get('chacara')){
