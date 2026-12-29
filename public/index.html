@@ -4,7 +4,7 @@
 <link rel="icon" href="/logo.png">
 <link rel="stylesheet" href="/styles.css"></head><body>
 <header><a class="brand" href="#"><img src="/logo-horizontal.png" alt="Chacrou" class="logo-wide"><small>postou, reservou, relaxou!</small></a>
-<nav><button data-view="home" class="active">Explorar</button><button data-view="favorites">Favoritos</button><button data-view="announce">Anunciar</button><button data-view="mine">Minhas reservas</button><button data-view="ads">Anuncie no Chacrou</button><button data-view="admin" id="adminTab" hidden>Admin</button></nav>
+<nav><button data-view="home" class="active">Explorar</button><button data-view="favorites">Favoritos</button><button data-view="announce">Anunciar</button><button data-view="mine">Minhas reservas</button><button data-view="myads">Meus anúncios</button><button data-view="ads">Anuncie no Chacrou</button><button data-view="admin" id="adminTab" hidden>Admin</button></nav>
 <div class="actions"><button id="theme" aria-label="Modo noturno">🌙</button><button id="authBtn" class="primary">Entrar</button></div></header>
 <main>
 <section id="view-home" class="view active"><div class="hero"><img src="/logo-horizontal.png" alt="Chacrou — chácaras para locação" class="hero-logo"><h1>Postou, reservou, relaxou!</h1><p>Busque, favorite, agende visita e reserve com contrato digital.</p>
@@ -40,6 +40,7 @@
 <p id="mpStatus" class="muted">Conta Mercado Pago ainda não conectada.</p></section>
 </section>
 <section id="view-mine" class="view"><h1>Minhas reservas e visitas</h1><div id="mineList"></div></section>
+<section id="view-myads" class="view"><h1>Meus anúncios</h1><p class="muted">Gerencie suas chácaras: abra, edite ou exclua.</p><div id="myAdsList"></div></section>
 <section id="view-ads" class="view"><h1>Anuncie no Chacrou</h1><p>Empresas da região podem aparecer como <b>Patrocinado</b> na busca. Pagamento e aprovação do Admin estão simulados nesta versão.</p>
 <div class="cards"><article><h3>Impulsionar chácara</h3><p>Topo do Chacrou, Instagram, Facebook e sites parceiros.</p><button class="primary buySim">Impulsionar (simulado)</button></article>
 <article><h3>Anúncio de empresa</h3><p>Card patrocinado para mercado, bebidas, piscina e serviços locais.</p><button class="primary buySim">Comprar espaço (simulado)</button></article></div></section>
