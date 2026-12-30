@@ -70,6 +70,7 @@ const MP_ID=process.env.MP_CLIENT_ID||'',MP_SECRET=process.env.MP_CLIENT_SECRET|
    if(!sellerToken)return json(res,409,{error:'dono ainda não conectou o Mercado Pago'});
    const free=new Date()<new Date(process.env.FREE_UNTIL||'2027-03-28');
    const fee=free?0:Math.round(amount*(Number(process.env.FEE_PERCENT||5)/100)*100)/100;
+   try{await supa('rpc/save_reservation',{method:'POST',body:JSON.stringify({p_listing:listingId,p_owner:rows[0].owner_id,p_guest_name:clean(b.guestName,120),p_checkin:b.checkin||null,p_checkout:b.checkout||null,p_total:amount,p_key:RPC_KEY})})}catch(e){}
    const pref={items:[{title:'Reserva Chacrou: '+rows[0].title,quantity:1,currency_id:'BRL',unit_price:amount}],marketplace_fee:fee,external_reference:String(b.reservationId||''),back_urls:{success:'https://chacrou.com.br/?pay=success',failure:'https://chacrou.com.br/?pay=failure',pending:'https://chacrou.com.br/?pay=pending'},auto_return:'approved',notification_url:'https://chacrou.com.br/api/mercadopago/webhook'};
    const r=await fetch('https://api.mercadopago.com/checkout/preferences',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sellerToken},body:JSON.stringify(pref)});
    const j=await r.json();if(!r.ok||!j.init_point)return json(res,502,{error:'Mercado Pago não criou o pagamento'});
@@ -83,6 +84,12 @@ const MP_ID=process.env.MP_CLIENT_ID||'',MP_SECRET=process.env.MP_CLIENT_SECRET|
    if(!row.title||!row.city||!(row.price>0))return json(res,400,{error:'nome, cidade e diária são obrigatórios'});
    const saved=await supa('listings?id=eq.'+id,{method:'PATCH',body:JSON.stringify(row)},token);return json(res,200,{listing:saved[0]});
   }catch(e){return json(res,502,{error:'não foi possível salvar'})}
+ }
+ if(url.pathname==='/api/reservations/received'){
+  try{const token=(req.headers.authorization||'').replace('Bearer ','');if(!token)return json(res,401,{error:'conta necessária'});
+   const owner=JSON.parse(Buffer.from(token.split('.')[1],'base64url').toString()).sub;
+   const rows=await supa('rpc/list_received_reservations',{method:'POST',body:JSON.stringify({p_owner:owner,p_key:RPC_KEY})});
+   return json(res,200,{reservations:rows||[]})}catch(e){return json(res,200,{reservations:[]})}
  }
  const photoMatch=url.pathname.match(/^\/api\/listings\/(\d+)\/photo$/);
  if(photoMatch){try{const rows=await supa('listings?id=eq.'+photoMatch[1]+'&select=img');const img=rows[0]&&rows[0].img||'';const m=img.match(/^data:(image\/[a-z+]+);base64,(.+)$/);if(m){res.writeHead(200,{'Content-Type':m[1],'Cache-Control':'public,max-age=86400'});return res.end(Buffer.from(m[2],'base64'))}res.writeHead(302,{Location:'/logo.png'});return res.end()}catch(e){res.writeHead(302,{Location:'/logo.png'});return res.end()}}
