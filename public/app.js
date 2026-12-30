@@ -162,7 +162,7 @@ $('#announceForm').onsubmit=e=>{e.preventDefault();if(!state.user||!state.user.a
   try{const r=await fetch('/api/listings',{method:'POST',headers:apiHeaders(),body:JSON.stringify(draft)});const d=await r.json();if(!r.ok)throw new Error(d.error||'erro');state.listings.unshift(fromDb(d.listing));render();toast('Anúncio publicado e salvo no banco: já aparece para todos')}
   catch(err){state.listings.unshift({id:Date.now(),...draft,desc:draft.description,likes:0,loves:0,rating:5,reviews:0});render();toast('Anúncio salvo só neste aparelho: banco indisponível agora')}
   document.querySelector('[data-view=home]').click()};
- if(file){const r=new FileReader();r.onload=()=>add(r.result);r.readAsDataURL(file)}else add()};
+ if(file){const url=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const scale=Math.min(1,1200/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);add(c.toDataURL('image/jpeg',0.82))};im.src=url}else add()};
 
 $('#mpHowBtn').onclick=()=>{const h=$('#mpHow');h.hidden=!h.hidden};
 $('#mpConnectBtn').onclick=()=>{if(!state.user||!state.user.accessToken)return openAuth();location.href='/api/mercadopago/connect?owner='+encodeURIComponent(state.user.id||'')};

@@ -60,7 +60,18 @@ const MP_ID=process.env.MP_CLIENT_ID||'',MP_SECRET=process.env.MP_CLIENT_SECRET|
  if(url.pathname==='/api/mercadopago/status'){
   try{const owner=url.searchParams.get('owner')||'';const t=owner?await supa('rpc/get_mp_token',{method:'POST',body:JSON.stringify({p_owner:owner,p_key:RPC_KEY})}):null;return json(res,200,{connected:!!t})}catch(e){return json(res,200,{connected:false})}
  }
- if(url.pathname==='/api/mercadopago/webhook'&&req.method==='POST'){try{await readBody(req)}catch(e){}return json(res,200,{ok:true})}
+ if(url.pathname==='/api/mercadopago/webhook'&&req.method==='POST'){
+  try{const b=await readBody(req);const payId=(b.data&&b.data.id)||url.searchParams.get('data.id');
+   if(payId&&(b.type==='payment'||b.topic==='payment')){
+    const tok=await (await fetch('https://api.mercadopago.com/oauth/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({grant_type:'client_credentials',client_id:MP_ID,client_secret:MP_SECRET})})).json();
+    const pay=await (await fetch('https://api.mercadopago.com/v1/payments/'+payId,{headers:{Authorization:'Bearer '+tok.access_token}})).json();
+    if(pay.status==='approved'&&pay.external_reference){
+     const rows=await supa('rpc/confirm_reservation',{method:'POST',body:JSON.stringify({p_ref:pay.external_reference,p_key:RPC_KEY})});
+     const r=rows&&rows[0];
+     if(r&&process.env.RESEND_API_KEY&&r.guest_email){await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.RESEND_API_KEY},body:JSON.stringify({from:'Chacrou <nao-responda@chacrou.com.br>',to:[r.guest_email],subject:'Reserva confirmada e paga no Chacrou: '+r.listing_title,html:'<h2>Reserva confirmada e paga ✅</h2><p>Chácara: <b>'+r.listing_title+'</b></p><p>Entrada: '+r.checkin+' · Saída: '+r.checkout+'</p><p>Valor pago: R$ '+Number(r.total).toFixed(2).replace('.',',')+'</p><h3>Contrato assinado</h3><p>'+(r.contract_text||'')+'</p><p>Postou, reservou, relaxou! chacrou.com.br</p>'})})}
+    }
+   }}catch(e){}
+  return json(res,200,{ok:true})}
  if(url.pathname==='/api/reservations/pay'&&req.method==='POST'){
   try{const token=(req.headers.authorization||'').replace('Bearer ','');if(!token)return json(res,401,{error:'conta verificada necessária'});
    const b=await readBody(req);const listingId=Number(b.listingId),amount=Number(b.amount);
@@ -71,7 +82,7 @@ const MP_ID=process.env.MP_CLIENT_ID||'',MP_SECRET=process.env.MP_CLIENT_SECRET|
    const free=new Date()<new Date(process.env.FREE_UNTIL||'2027-03-28');
    const fee=free?0:Math.round(amount*(Number(process.env.FEE_PERCENT||5)/100)*100)/100;
    if(process.env.RESEND_API_KEY&&b.guestEmail){try{await fetch('https://api.resend.com/emails',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+process.env.RESEND_API_KEY},body:JSON.stringify({from:'Chacrou <nao-responda@chacrou.com.br>',to:[b.guestEmail],subject:'Reserva confirmada no Chacrou: '+rows[0].title,html:'<h2>Reserva no Chacrou</h2><p>Chácara: <b>'+rows[0].title+'</b></p><p>Entrada: '+b.checkin+' · Saída: '+b.checkout+'</p><p>Valor total: R$ '+Number(amount).toFixed(2).replace('.',',')+'</p><h3>Contrato assinado</h3><p>Nome: '+clean(b.guestName,120)+'<br>CPF: '+clean(b.cpf,20)+'<br>Endereço: '+clean(b.address,300)+'<br>Assinatura: '+clean(b.guestName,120)+'</p><p>Cancelamento com mais de 72h: reembolso total. A menos de 72h: taxa de 20%.</p><p>Postou, reservou, relaxou! chacrou.com.br</p>'})})}catch(e){}}
-   try{await supa('rpc/save_reservation',{method:'POST',body:JSON.stringify({p_listing:listingId,p_owner:rows[0].owner_id,p_guest_name:clean(b.guestName,120),p_checkin:b.checkin||null,p_checkout:b.checkout||null,p_total:amount,p_key:RPC_KEY})})}catch(e){}
+   try{await supa('rpc/save_reservation',{method:'POST',body:JSON.stringify({p_listing:listingId,p_owner:rows[0].owner_id,p_guest_name:clean(b.guestName,120),p_checkin:b.checkin||null,p_checkout:b.checkout||null,p_total:amount,p_ref:String(b.reservationId||''),p_email:clean(b.guestEmail,160),p_contract:clean('Nome: '+b.guestName+'<br>CPF: '+b.cpf+'<br>Endereço: '+b.address+'<br>Assinatura: '+b.guestName,600),p_key:RPC_KEY})})}catch(e){}
    const pref={items:[{title:'Reserva Chacrou: '+rows[0].title,quantity:1,currency_id:'BRL',unit_price:amount}],marketplace_fee:fee,external_reference:String(b.reservationId||''),back_urls:{success:'https://chacrou.com.br/?pay=success',failure:'https://chacrou.com.br/?pay=failure',pending:'https://chacrou.com.br/?pay=pending'},auto_return:'approved',notification_url:'https://chacrou.com.br/api/mercadopago/webhook'};
    const r=await fetch('https://api.mercadopago.com/checkout/preferences',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+sellerToken},body:JSON.stringify(pref)});
    const j=await r.json();if(!r.ok||!j.init_point)return json(res,502,{error:'Mercado Pago não criou o pagamento'});
