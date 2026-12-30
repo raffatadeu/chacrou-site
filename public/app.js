@@ -111,7 +111,7 @@ function openAuth(mode='login'){const d=$('#auth');
  <form id="loginForm" class="form" style="grid-template-columns:1fr"><label>E-mail<input name="email" type="email" required autocomplete="username"></label>
  <label>Senha<input name="password" type="password" required autocomplete="current-password"></label>
  <label class="check"><input type="checkbox" name="keep" checked> Manter logado neste aparelho</label>
- <button class="primary">Entrar</button></form>
+ <button class="primary">Entrar</button></form><p style="text-align:center" class="muted">ou</p><button style="width:100%" onclick="googleLogin()">Continuar com Google</button>
  <p class="muted">Ainda não tem conta? <a href="#" onclick="openAuth('signup');return false">Criar conta</a></p><div id="codeArea"></div>`;d.showModal();
  $('#loginForm').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
   try{const j=await authFetch('token?grant_type=password',{method:'POST',body:JSON.stringify({email:f.get('email'),password:f.get('password')})});
@@ -132,6 +132,7 @@ function openAuth(mode='login'){const d=$('#auth');
   $('#codeArea').innerHTML=`<p class="notice">Enviamos um link de verificação para <b>${window._pending.email}</b>. Abra o e-mail e clique no link para voltar ao Chacrou e criar sua senha forte. Confira também o spam.</p>`;toast('Link enviado para o seu e-mail')}
   catch(err){toast('Não foi possível enviar o link: '+err.message)}}}
 window.openAuth=openAuth;
+window.googleLogin=()=>{location.href=(cfg.supabaseUrl||'')+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent('https://chacrou.com.br')}
 if(sessionStorage.getItem('chacrouSessionOnly')&&state.user&&state.user.keep===false){state.user=null}
 window.setPassword=async()=>{const p=$('#newPassword').value;
  if(!/^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z0-9]).{6,}$/.test(p))return toast('Senha fraca: use letra, número e especial');
