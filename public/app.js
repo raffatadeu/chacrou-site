@@ -211,3 +211,29 @@ window.toggleRec=async id=>{const btn=$('#recBtn');if(_rec&&_rec.state==='record
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});_rec=new MediaRecorder(stream);_chunks=[];_rec.ondataavailable=e=>_chunks.push(e.data);
  _rec.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(_chunks,{type:_rec.mimeType});const rd=new FileReader();rd.onload=async()=>{await fetch('/api/chat',{method:'POST',headers:apiHeaders(),body:JSON.stringify({listingId:id,senderName:state.user.name,text:'🎙️ mensagem de áudio',audio:rd.result})});loadChat(id)};rd.readAsDataURL(blob)};
  _rec.start();btn.textContent='⏹️ Parar e enviar'}catch(e){toast('Permita o microfone para gravar áudio')}};
+
+// Aba Mensagens: reúne conversas como locador (reservas recebidas) e como locatário (minhas reservas).
+async function renderChats(){
+  const box=document.getElementById('chatList'); if(!box) return;
+  box.innerHTML='<p class="muted">Carregando conversas…</p>';
+  let received=[];
+  try{
+    const r=await fetch('/api/reservations/received',{headers:apiHeaders()});
+    const d=await r.json().catch(()=>[]);
+    received=Array.isArray(d)?d:(d.reservations||d.received||[]);
+  }catch(e){ received=[]; }
+  const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const asLocador=(received||[]).map(r=>Object.assign({},r,{_role:'Locador'}));
+  const asLocatario=(state.reservations||[]).map(r=>Object.assign({},r,{_role:'Locatário'}));
+  const all=asLocador.concat(asLocatario);
+  if(!all.length){ box.innerHTML='<p class="muted">Nenhuma conversa ainda. Quando houver reservas recebidas nos seus anúncios ou reservas feitas por você, elas aparecem aqui.</p>'; return; }
+  box.innerHTML=all.map(r=>{
+    const listing_id=r.listing_id||r.listingId||(r.listing&&r.listing.id)||r.id;
+    const title=r.title||r.listing_title||(r.listing&&r.listing.title)||'Chácara';
+    const when=[r.checkin||r.check_in,r.checkout||r.check_out].filter(Boolean).join(' → ');
+    const who=r.guest_name||r.guest_email||r.owner_name||'';
+    return '<article class="card body"><h3>'+esc(title)+'</h3><p>'+esc(r._role)+(who?' · '+esc(who):'')+'</p>'+(when?'<p class="muted">'+esc(when)+'</p>':'')+(r.status?'<p class="muted">'+esc(r.status)+'</p>':'')+'<div class="row"><button class="primary" onclick="openChat(\''+esc(listing_id)+'\')">💬 Abrir conversa</button></div></article>';
+  }).join('');
+}
+document.querySelector('[data-view="chats"]').addEventListener('click',renderChats);
+
